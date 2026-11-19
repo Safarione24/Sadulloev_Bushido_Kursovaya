@@ -1,0 +1,35 @@
+{% extends 'fitness/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-custom p-4 mt-5">
+            <h3 class="text-center fw-bold mb-4">Создать аккаунт</h3>
+            
+            <form method="post">
+                {% csrf_token %}
+                
+                <!-- Выводим поля формы красиво -->
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <div class="form-text small">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                
+                <button type="submit" class="btn btn-accent w-100 mt-3">Зарегистрироваться</button>
+            </form>
+            
+            <p class="text-center mt-3 text-muted small">
+                Уже есть аккаунт? <a href="{% url 'login' %}" class="text-danger fw-semibold text-decoration-none">Войти</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'fitness/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Кабинет тренера</h2>
+    <span class="badge bg-dark p-2">{{ trainer.specialization }}</span>
+</div>
+
+<p class="text-muted">Здесь вы можете видеть свое расписание и списки записавшихся клиентов.</p>
+
+<div class="row g-4 mt-2">
+    {% for training in trainings %}
+        <div class="col-md-6">
+            <div class="card card-custom p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h4 class="fw-bold mb-0">{{ training.title }}</h4>
+                    <span class="badge bg-secondary">{{ training.start_time|date:"d.m.Y" }}</span>
+                </div>
+                
+                <p class="mb-1"><strong>Время:</strong> {{ training.start_time|date:"H:i" }} ({{ training.duration }} мин.)</p>
+                <p class="mb-1"><strong>Вместимость:</strong> {{ training.capacity }} чел.</p>
+                
+                <!-- Считаем количество записей прямо в шаблоне -->
+                <p class="mb-3"><strong>Записалось:</strong> 
+                    <span class="text-success fw-bold">{{ training.booking_set.count }} чел.</span>
+                </p>
+                
+                <a href="{% url 'training_details' training.id %}" class="btn btn-outline-dark w-100 rounded-3">
+                    Посмотреть список клиентов
+                </a>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12 text-center py-5">
+            <h4 class="text-muted">У вас пока нет тренировок в расписании.</h4>
+            <p>Обратитесь к администратору, чтобы он добавил вас в расписание.</p>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
