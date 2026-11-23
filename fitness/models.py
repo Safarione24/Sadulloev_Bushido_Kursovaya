@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.utils import timezone
 
 class ClientProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, verbose_name="Пользователь")
@@ -12,6 +13,12 @@ class ClientProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.first_name} {self.user.last_name} (Клиент)"
+
+    def has_active_subscription(self):
+        return self.subscription_set.filter(is_active=True, end_date__gte=timezone.now().date(), sessions_left__gt=0).exists()
+
+    def get_active_subscription(self):
+        return self.subscription_set.filter(is_active=True, end_date__gte=timezone.now().date(), sessions_left__gt=0).first()
 
 
 class TrainerProfile(models.Model):
@@ -42,6 +49,11 @@ class Subscription(models.Model):
     def __str__(self):
         return f"Абонемент {self.client.user.last_name} (до {self.end_date})"
 
+    def save(self, *args, **kwargs):
+        if self.end_date < timezone.now().date():
+            self.is_active = False
+        super().save(*args, **kwargs)
+
 
 class Training(models.Model):
     title = models.CharField(max_length=200, verbose_name="Название")
@@ -57,6 +69,15 @@ class Training(models.Model):
 
     def __str__(self):
         return f"{self.title} — {self.start_time.strftime('%d.%m.%Y %H:%M')}"
+
+    def booked_count(self):
+        return self.booking_set.filter(status__in=['PENDING', 'CONFIRMED']).count()
+
+    def free_seats(self):
+        return max(0, self.capacity - self.booked_count())
+
+    def is_full(self):
+        return self.free_seats() == 0
 
 
 class Booking(models.Model):
@@ -80,3 +101,27 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.client.user.last_name} -> {self.training.title}"
+
+class SubscriptionRequest(models.Model):
+    STATUS_CHOICES = [
+        ('PENDING', 'Ожидает'),
+        ('APPROVED', 'Одобрена'),
+        ('REJECTED', 'Отклонена'),
+    ]
+    TARIFF_CHOICES = [
+        ('8', '8 занятий (1 месяц)'),
+        ('12', '12 занятий (1.5 месяца)'),
+        ('24', 'Безлимит на 1 месяц'),
+    ]
+
+    client = models.ForeignKey(ClientProfile, on_delete=models.CASCADE, verbose_name="Клиент")
+    tariff = models.CharField(max_length=2, choices=TARIFF_CHOICES, verbose_name="Тариф")
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='PENDING', verbose_name="Статус")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата заявки")
+
+    class Meta:
+        verbose_name = "Заявка на абонемент"
+        verbose_name_plural = "Заявки на абонементы"
+
+    def __str__(self):
+        return f"Заявка {self.client.user.last_name} ({self.get_tariff_display()})"

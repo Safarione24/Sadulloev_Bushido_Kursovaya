@@ -1,0 +1,31 @@
+{% extends 'fitness/base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card card-custom p-5 mt-4">
+            <h2 class="fw-bold mb-2 text-center">Купить абонемент</h2>
+            <p class="text-muted text-center mb-4">Выберите подходящий тариф. После оплаты админ активирует его, и вы сможете записываться на тренировки.</p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% for value, label in tariffs %}
+                    <div class="col-md-4">
+                        <label class="d-block p-4 border rounded-3 text-center cursor-pointer h-100 tariff-card">
+                            <input type="radio" name="tariff" value="{{ value }}" class="form-check-input mb-2" required>
+                            <div class="fw-bold fs-4">{{ value }}</div>
+                            <div class="text-muted small">{{ label }}</div>
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-accent w-100 mt-4">Отправить заявку</button>
+            </form>
+        </div>
+    </div>
+</div>
+<style>
+    .tariff-card { transition: all 0.2s; cursor: pointer; }
+    .tariff-card:hover { border-color: #e63946 !important; background: #fff5f5; }
+</style>
+{% endblock %}
