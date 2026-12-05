@@ -1,31 +1,43 @@
 {% extends 'fitness/base.html' %}
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-8">
+    <div class="col-md-9 col-lg-8">
         <div class="card card-custom p-5 mt-4">
-            <h2 class="fw-bold mb-2 text-center">Купить абонемент</h2>
-            <p class="text-muted text-center mb-4">Выберите подходящий тариф. После оплаты админ активирует его, и вы сможете записываться на тренировки.</p>
+            <div class="text-center mb-4">
+                <h2 class="fw-bold mb-2">Оформление абонемента</h2>
+                <p class="text-muted">Выберите подходящий тариф. Доступ активируется мгновенно после подтверждения.</p>
+            </div>
 
             <form method="post">
                 {% csrf_token %}
-                <div class="row g-3">
+                <div class="row g-4">
                     {% for value, label in tariffs %}
                     <div class="col-md-4">
-                        <label class="d-block p-4 border rounded-3 text-center cursor-pointer h-100 tariff-card">
-                            <input type="radio" name="tariff" value="{{ value }}" class="form-check-input mb-2" required>
-                            <div class="fw-bold fs-4">{{ value }}</div>
-                            <div class="text-muted small">{{ label }}</div>
+                        <label class="d-block p-4 border rounded-4 text-center cursor-pointer h-100 tariff-card">
+                            <input type="radio" name="tariff" value="{{ value }}" class="form-check-input mb-3" required>
+                            <div class="display-6 fw-bold text-danger mb-1">{{ value }}</div>
+                            <div class="fw-semibold text-dark">{{ label|slice:"2:" }}</div>
+                            {% if value == '24' %}
+                                <div class="badge bg-warning text-dark mt-2">Хит продаж</div>
+                            {% endif %}
                         </label>
                     </div>
                     {% endfor %}
                 </div>
-                <button type="submit" class="btn btn-accent w-100 mt-4">Отправить заявку</button>
+                
+                <div class="alert alert-secondary mt-4 small">
+                    <i>💳 В демонстрационной версии проекта оплата не взимается. Абонемент активируется автоматически.</i>
+                </div>
+
+                <button type="submit" class="btn btn-accent w-100 mt-2 py-3 fs-5">Оплатить и активировать</button>
             </form>
         </div>
     </div>
 </div>
 <style>
-    .tariff-card { transition: all 0.2s; cursor: pointer; }
-    .tariff-card:hover { border-color: #e63946 !important; background: #fff5f5; }
+    .tariff-card { transition: all 0.2s; cursor: pointer; border: 2px solid #e3ebf3 !important; }
+    .tariff-card:hover { border-color: #00B4D8 !important; background: #f0f8ff; transform: translateY(-3px); }
+    input[type="radio"]:checked + div { color: #002B5B; }
+    .tariff-card:has(input:checked) { border-color: #00509E !important; background: #f0f8ff; box-shadow: 0 4px 12px rgba(0,80,158,0.15); }
 </style>
 {% endblock %}

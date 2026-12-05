@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 
+
 class ClientProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, verbose_name="Пользователь")
     phone = models.CharField(max_length=20, blank=True, null=True, verbose_name="Телефон")
@@ -15,10 +16,18 @@ class ClientProfile(models.Model):
         return f"{self.user.first_name} {self.user.last_name} (Клиент)"
 
     def has_active_subscription(self):
-        return self.subscription_set.filter(is_active=True, end_date__gte=timezone.now().date(), sessions_left__gt=0).exists()
+        return self.subscription_set.filter(
+            is_active=True,
+            end_date__gte=timezone.now().date(),
+            sessions_left__gt=0
+        ).exists()
 
     def get_active_subscription(self):
-        return self.subscription_set.filter(is_active=True, end_date__gte=timezone.now().date(), sessions_left__gt=0).first()
+        return self.subscription_set.filter(
+            is_active=True,
+            end_date__gte=timezone.now().date(),
+            sessions_left__gt=0
+        ).order_by('end_date').first()
 
 
 class TrainerProfile(models.Model):
@@ -62,6 +71,7 @@ class Training(models.Model):
     duration = models.IntegerField(default=60, help_text="Длительность в минутах", verbose_name="Длительность (мин)")
     capacity = models.IntegerField(default=15, help_text="Максимальное количество мест", verbose_name="Вместимость")
     price = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="Цена (разово)")
+    is_cancelled = models.BooleanField(default=False, verbose_name="Отменена")
 
     class Meta:
         verbose_name = "Тренировка"
@@ -102,7 +112,9 @@ class Booking(models.Model):
     def __str__(self):
         return f"{self.client.user.last_name} -> {self.training.title}"
 
+
 class SubscriptionRequest(models.Model):
+    # Оставлено для совместимости с БД, если у вас уже были миграции
     STATUS_CHOICES = [
         ('PENDING', 'Ожидает'),
         ('APPROVED', 'Одобрена'),

@@ -16,17 +16,21 @@
                     <h4 class="fw-bold mb-0">{{ training.title }}</h4>
                     <span class="badge bg-secondary">{{ training.start_time|date:"d.m.Y" }}</span>
                 </div>
-                
+
                 <p class="mb-1"><strong>Время:</strong> {{ training.start_time|date:"H:i" }} ({{ training.duration }} мин.)</p>
                 <p class="mb-1"><strong>Вместимость:</strong> {{ training.capacity }} чел.</p>
-                
-                <!-- Считаем количество записей прямо в шаблоне -->
-                <p class="mb-3"><strong>Записалось:</strong> 
-                    <span class="text-success fw-bold">{{ training.booking_set.count }} чел.</span>
+
+                <p class="mb-3"><strong>Записалось:</strong>
+                    <span class="text-success fw-bold">{{ training.booked_count }} чел.</span>
                 </p>
-                
-                <a href="{% url 'training_details' training.id %}" class="btn btn-outline-dark w-100 rounded-3">
+
+                <a href="{% url 'training_details' training.id %}" class="btn btn-outline-dark w-100 rounded-3 mb-2">
                     Посмотреть список клиентов
+                </a>
+                <a href="{% url 'cancel_training' training.id %}"
+                   class="btn btn-outline-danger w-100 rounded-3"
+                   onclick="return confirm('Отменить тренировку и вернуть занятия клиентам?')">
+                    Отменить тренировку
                 </a>
             </div>
         </div>

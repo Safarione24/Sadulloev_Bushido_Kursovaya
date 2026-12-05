@@ -1,20 +1,60 @@
-                <tbody>
-                    {% for booking in bookings %}
-                        <tr>
-                            <td>{{ forloop.counter }}</td>
-                            <td class="fw-semibold">{{ booking.client.user.first_name }} {{ booking.client.user.last_name }}</td>
-                            <td>{{ booking.client.phone|default:"—" }}</td>
-                            <td>
-                                {% if booking.status == 'CONFIRMED' %}
-                                    <span class="badge-status status-confirmed">Подтвержден</span>
-                                {% else %}
-                                    <span class="badge-status bg-light text-dark">{{ booking.get_status_display }}</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                <a href="{% url 'update_booking_status' booking.id 'ATTENDED' %}" class="btn btn-sm btn-success rounded-pill">Пришел</a>
-                                <a href="{% url 'update_booking_status' booking.id 'MISSED' %}" class="btn btn-sm btn-warning rounded-pill">Не пришел</a>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
+{% extends 'fitness/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">{{ training.title }}</h2>
+        <p class="text-muted mb-0">
+            {{ training.start_time|date:"d.m.Y H:i" }} · {{ training.duration }} мин · {{ training.capacity }} мест
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'trainer_dashboard' %}" class="btn btn-outline-dark rounded-pill">← Назад</a>
+        <a href="{% url 'cancel_training' training.id %}"
+           class="btn btn-danger rounded-pill"
+           onclick="return confirm('Отменить тренировку и вернуть занятия клиентам?')">
+            Отменить тренировку
+        </a>
+    </div>
+</div>
+
+<div class="card card-custom p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Клиент</th>
+                    <th>Телефон</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for booking in bookings %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td class="fw-semibold">{{ booking.client.user.first_name }} {{ booking.client.user.last_name }}</td>
+                        <td>{{ booking.client.phone|default:"—" }}</td>
+                        <td>
+                            {% if booking.status == 'CONFIRMED' %}
+                                <span class="badge-status status-confirmed">Подтвержден</span>
+                            {% else %}
+                                <span class="badge-status bg-light text-dark">{{ booking.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'update_booking_status' booking.id 'ATTENDED' %}" class="btn btn-sm btn-success rounded-pill">Пришел</a>
+                            <a href="{% url 'update_booking_status' booking.id 'MISSED' %}" class="btn btn-sm btn-warning rounded-pill">Не пришел</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">Пока никто не записался</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

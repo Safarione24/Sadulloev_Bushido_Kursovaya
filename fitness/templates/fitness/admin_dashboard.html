@@ -59,48 +59,28 @@
     </table>
   </div>
 </div>
+
 <div class="card card-custom p-4 mt-4">
-  <h4 class="fw-bold mb-3">Заявки на абонементы</h4>
+  <h4 class="fw-bold mb-3">Отменённые тренировки (последние 10)</h4>
   <div class="table-responsive">
     <table class="table table-hover align-middle">
       <thead class="table-light">
         <tr>
-          <th>Клиент</th>
-          <th>Тариф</th>
-          <th>Статус</th>
-          <th>Действия</th>
+          <th>Название</th>
+          <th>Тренер</th>
+          <th>Время</th>
         </tr>
       </thead>
       <tbody>
-        {% for req in sub_requests %}
+        {% for t in cancelled_trainings %}
         <tr>
-          <td>
-            {{ req.client.user.last_name }} {{ req.client.user.first_name }}
-          </td>
-          <td>{{ req.get_tariff_display }}</td>
-          <td>
-            <span class="badge bg-secondary">{{ req.get_status_display }}</span>
-          </td>
-          <td>
-            {% if req.status == 'PENDING' %}
-            <a
-              href="{% url 'approve_request' req.id %}"
-              class="btn btn-sm btn-success rounded-pill"
-              >Одобрить</a
-            >
-            <a
-              href="{% url 'reject_request' req.id %}"
-              class="btn btn-sm btn-danger rounded-pill"
-              >Отклонить</a
-            >
-            {% else %}
-            <span class="text-muted small">—</span>
-            {% endif %}
-          </td>
+          <td>{{ t.title }}</td>
+          <td>{{ t.trainer.user.last_name }}</td>
+          <td>{{ t.start_time|date:"d.m.Y H:i" }}</td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="4" class="text-center text-muted">Заявок нет</td>
+          <td colspan="3" class="text-center text-muted">Нет отменённых тренировок</td>
         </tr>
         {% endfor %}
       </tbody>

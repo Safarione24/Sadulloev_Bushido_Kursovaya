@@ -29,7 +29,7 @@
     {% for training in trainings %}
         <div class="col-md-6 col-lg-4">
             <div class="card card-custom h-100">
-                <div class="p-4" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-bottom: 1px solid #eee;">
+                <div class="p-4" style="background: linear-gradient(135deg, #f0f4f8 0%, #e2ecf5 100%); border-bottom: 1px solid #e3ebf3;">
                     <h4 class="fw-bold mb-1">{{ training.title }}</h4>
                     <p class="text-muted mb-0">
                         <small>Тренер: {{ training.trainer.user.first_name }} {{ training.trainer.user.last_name }}</small>
@@ -55,18 +55,22 @@
                         </span>
                     </div>
                     {% if user.is_authenticated %}
-    {% if user.clientprofile.has_active_subscription %}
-        {% if training.free_seats > 0 %}
-            <a href="{% url 'book_training' training.id %}" class="btn btn-accent w-100">Записаться</a>
-        {% else %}
-            <button class="btn btn-secondary w-100" disabled>Мест нет</button>
-        {% endif %}
-    {% else %}
-        <a href="{% url 'buy_subscription' %}" class="btn btn-warning w-100">Купить абонемент</a>
-    {% endif %}
-{% else %}
-    <a href="{% url 'login' %}" class="btn btn-outline-dark w-100 rounded-3">Войдите, чтобы записаться</a>
-{% endif %}
+                        {% if user.clientprofile %}
+                            {% if user.clientprofile.has_active_subscription %}
+                                {% if training.free_seats > 0 and not training.is_cancelled %}
+                                    <a href="{% url 'book_training' training.id %}" class="btn btn-accent w-100">Записаться</a>
+                                {% else %}
+                                    <button class="btn btn-secondary w-100" disabled>Мест нет</button>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% url 'buy_subscription' %}" class="btn btn-warning w-100">Купить абонемент</a>
+                            {% endif %}
+                        {% else %}
+                            <button class="btn btn-secondary w-100" disabled>Вы не клиент</button>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-outline-dark w-100 rounded-3">Войдите, чтобы записаться</a>
+                    {% endif %}
                 </div>
             </div>
         </div>

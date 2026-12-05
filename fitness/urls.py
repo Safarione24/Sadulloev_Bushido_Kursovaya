@@ -10,9 +10,8 @@ urlpatterns = [
     path('trainer/', views.trainer_dashboard, name='trainer_dashboard'),
     path('trainer/training/<int:training_id>/', views.training_details, name='training_details'),
     path('trainer/booking/<int:booking_id>/<str:new_status>/', views.update_booking_status, name='update_booking_status'),
+    path('trainer/training/<int:training_id>/cancel/', views.cancel_training, name='cancel_training'),
     path('profile/', views.profile, name='profile'),
     path('dashboard/', views.admin_dashboard, name='admin_dashboard'),
     path('buy-subscription/', views.buy_subscription, name='buy_subscription'),
-    path('approve/<int:request_id>/', views.approve_request, name='approve_request'),
-    path('reject/<int:request_id>/', views.reject_request, name='reject_request'),
 ]
