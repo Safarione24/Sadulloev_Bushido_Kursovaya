@@ -11,22 +11,24 @@
             <form method="post">
                 {% csrf_token %}
                 <div class="row g-4">
-                    {% for value, label in tariffs %}
+                    {% for value, label, price in tariffs %}
                     <div class="col-md-4">
-                        <label class="d-block p-4 border rounded-4 text-center cursor-pointer h-100 tariff-card">
+                        <label class="d-block p-4 border rounded-4 text-center cursor-pointer h-100 tariff-card position-relative">
                             <input type="radio" name="tariff" value="{{ value }}" class="form-check-input mb-3" required>
                             <div class="display-6 fw-bold text-danger mb-1">{{ value }}</div>
                             <div class="fw-semibold text-dark">{{ label|slice:"2:" }}</div>
+                            <div class="fs-5 fw-bold text-success mt-2">{{ price }} ₽</div>
+                            
                             {% if value == '24' %}
-                                <div class="badge bg-warning text-dark mt-2">Хит продаж</div>
+                                <span class="position-absolute top-0 start-50 translate-middle badge rounded-pill bg-warning text-dark border border-white" style="z-index: 10; margin-top: -10px;">Хит продаж</span>
                             {% endif %}
                         </label>
                     </div>
                     {% endfor %}
                 </div>
                 
-                <div class="alert alert-secondary mt-4 small">
-                    <i>💳 В демонстрационной версии проекта оплата не взимается. Абонемент активируется автоматически.</i>
+                <div class="alert alert-secondary mt-4 small text-center">
+                    <i>💳 В демонстрационной версии проекта реальная оплата не взимается. Абонемент активируется автоматически.</i>
                 </div>
 
                 <button type="submit" class="btn btn-accent w-100 mt-2 py-3 fs-5">Оплатить и активировать</button>
@@ -35,9 +37,8 @@
     </div>
 </div>
 <style>
-    .tariff-card { transition: all 0.2s; cursor: pointer; border: 2px solid #e3ebf3 !important; }
-    .tariff-card:hover { border-color: #00B4D8 !important; background: #f0f8ff; transform: translateY(-3px); }
-    input[type="radio"]:checked + div { color: #002B5B; }
+    .tariff-card { transition: border-color 0.2s, box-shadow 0.2s; cursor: pointer; border: 2px solid #e3ebf3 !important; }
+    .tariff-card:hover { border-color: #00B4D8 !important; box-shadow: 0 4px 12px rgba(0, 180, 216, 0.2); }
     .tariff-card:has(input:checked) { border-color: #00509E !important; background: #f0f8ff; box-shadow: 0 4px 12px rgba(0,80,158,0.15); }
 </style>
 {% endblock %}

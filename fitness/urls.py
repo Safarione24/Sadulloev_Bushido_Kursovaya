@@ -13,5 +13,8 @@ urlpatterns = [
     path('trainer/training/<int:training_id>/cancel/', views.cancel_training, name='cancel_training'),
     path('profile/', views.profile, name='profile'),
     path('dashboard/', views.admin_dashboard, name='admin_dashboard'),
+    path('dashboard/export/', views.export_sales_csv, name='export_sales_csv'), # <-- НОВЫЙ
+    path('dashboard/delete-orphan/<int:training_id>/', views.delete_orphan_training, name='delete_orphan_training'),
     path('buy-subscription/', views.buy_subscription, name='buy_subscription'),
+    path('cancel-subscription/', views.cancel_subscription, name='cancel_subscription'),
 ]

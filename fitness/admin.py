@@ -13,15 +13,19 @@ class TrainerAdmin(admin.ModelAdmin):
 
 @admin.register(Subscription)
 class SubscriptionAdmin(admin.ModelAdmin):
-    list_display = ('client', 'start_date', 'end_date', 'sessions_left', 'is_active')
-    list_filter = ('is_active',)
+    list_display = ('client', 'start_date', 'end_date', 'sessions_left', 'price', 'is_active')
+    list_filter = ('is_active', 'start_date')
+    search_fields = ('client__user__last_name',)
 
 @admin.register(Training)
 class TrainingAdmin(admin.ModelAdmin):
-    list_display = ('title', 'trainer', 'start_time', 'capacity', 'booked_count', 'free_seats')
-    list_filter = ('trainer', 'start_time')
+    list_display = ('title', 'sport_type', 'trainer', 'start_time', 'capacity', 'booked_count', 'is_cancelled')
+    list_filter = ('trainer', 'sport_type', 'is_cancelled', 'start_time')
+    search_fields = ('title',)
+    ordering = ('-start_time',)
 
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
     list_display = ('client', 'training', 'status', 'created_at')
-    list_filter = ('status',)
+    list_filter = ('status', 'training__trainer')
+    search_fields = ('client__user__last_name', 'training__title')

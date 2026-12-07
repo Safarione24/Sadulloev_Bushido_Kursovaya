@@ -1,90 +1,185 @@
 {% extends 'fitness/base.html' %} {% block content %}
-<h2 class="fw-bold mb-4">📊 Дашборд администратора</h2>
 
+<!-- ЗАГОЛОВОК И КНОПКИ -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">📊 Дашборд</h2>
+    <div class="d-flex gap-2">
+        <a href="{% url 'export_sales_csv' %}?month={{ selected_month }}&year={{ selected_year }}" class="btn btn-success rounded-pill px-3 shadow-sm">📥 Экспорт в Excel</a>
+        <a href="{% url 'admin:index' %}" class="btn btn-dark rounded-pill px-4 shadow-sm">⚙️ Админка</a>
+    </div>
+</div>
+
+<!-- БЫСТРЫЕ ДЕЙСТВИЯ -->
+<div class="card card-custom p-4 mb-4">
+    <h5 class="fw-bold mb-3">🚀 Быстрые действия</h5>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'admin:fitness_training_add' %}" class="btn btn-outline-primary rounded-pill">➕ Добавить тренировку</a>
+        <a href="{% url 'admin:fitness_trainerprofile_add' %}" class="btn btn-outline-primary rounded-pill">🏋️ Добавить тренера</a>
+        <a href="{% url 'admin:auth_user_changelist' %}" class="btn btn-outline-secondary rounded-pill">👥 Пользователи</a>
+        <a href="{% url 'admin:fitness_subscription_changelist' %}" class="btn btn-outline-secondary rounded-pill">💳 Все абонементы</a>
+    </div>
+</div>
+
+<!-- ФИЛЬТРЫ И ПОИСК -->
+<div class="card card-custom p-4 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-bold text-muted">Поиск по клиенту</label>
+            <input type="text" name="q" class="form-control" placeholder="Имя или фамилия..." value="{{ search_query }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold text-muted">Месяц</label>
+            <select name="month" class="form-select">
+                <option value="">Все месяцы</option>
+                {% for val, name in months %}
+                    <option value="{{ val }}" {% if selected_month == val|stringformat:"s" %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold text-muted">Год</label>
+            <select name="year" class="form-select">
+                <option value="">Все годы</option>
+                {% for y in years %}
+                    <option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-dark w-100">Применить</button>
+        </div>
+    </form>
+</div>
+
+<!-- ФИНАНСЫ -->
 <div class="row g-3 mb-4">
-  <div class="col-6 col-md-3">
-    <div class="card card-custom p-3 text-center">
-      <div class="display-6 fw-bold text-danger">{{ stats.clients }}</div>
-      <div class="text-muted small">Клиентов</div>
+  <div class="col-md-6">
+    <div class="card card-custom p-4 bg-dark text-white h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-warning text-uppercase fw-bold mb-1">Доход (по фильтру)</div>
+          <div class="display-5 fw-bold">{{ stats.total_revenue }} ₽</div>
+        </div>
+        <div class="display-3 text-secondary opacity-50">💰</div>
+      </div>
     </div>
   </div>
-  <div class="col-6 col-md-3">
-    <div class="card card-custom p-3 text-center">
-      <div class="display-6 fw-bold text-danger">{{ stats.trainers }}</div>
-      <div class="text-muted small">Тренеров</div>
-    </div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="card card-custom p-3 text-center">
-      <div class="display-6 fw-bold text-danger">{{ stats.trainings }}</div>
-      <div class="text-muted small">Тренировок</div>
-    </div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="card card-custom p-3 text-center">
-      <div class="display-6 fw-bold text-danger">{{ stats.active_subs }}</div>
-      <div class="text-muted small">Активных абонементов</div>
+  <div class="col-md-6">
+    <div class="card card-custom p-4 h-100" style="background: linear-gradient(135deg, #00509E 0%, #00B4D8 100%); color: white;">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="small text-white text-uppercase fw-bold mb-1 opacity-75">За текущий месяц</div>
+          <div class="display-5 fw-bold">{{ stats.month_revenue }} ₽</div>
+        </div>
+        <div class="display-3 text-white opacity-25">📈</div>
+      </div>
     </div>
   </div>
 </div>
 
-<div class="card card-custom p-4">
-  <h4 class="fw-bold mb-3">Последние записи</h4>
+<!-- КАЛЕНДАРЬ ПРОДАЖ -->
+<div class="card card-custom p-4 mb-4">
+    <h5 class="fw-bold mb-3">📅 Календарь продаж (по дням)</h5>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover text-center">
+            <thead class="table-light">
+                <tr><th>Дата</th><th>Кол-во покупок</th><th>Выручка</th></tr>
+            </thead>
+            <tbody>
+                {% for sale in daily_sales %}
+                <tr>
+                    <td>{{ sale.day|date:"d.m.Y" }}</td>
+                    <td><span class="badge bg-primary rounded-pill">{{ sale.count }}</span></td>
+                    <td class="fw-bold text-success">{{ sale.total }} ₽</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-muted">Продаж за этот период нет</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ПОСЛЕДНИЕ ПОКУПКИ -->
+<div class="card card-custom p-4 mt-4">
+  <h4 class="fw-bold mb-3">Последние покупки абонементов</h4>
   <div class="table-responsive">
     <table class="table table-hover align-middle">
       <thead class="table-light">
         <tr>
-          <th>Клиент</th>
-          <th>Тренировка</th>
-          <th>Статус</th>
-          <th>Дата</th>
+            <th>Клиент</th><th>Тариф</th><th>Начало</th><th>Конец</th><th>Стоимость</th><th>Статус</th>
         </tr>
       </thead>
       <tbody>
-        {% for b in recent_bookings %}
+        {% for sub in recent_subs %}
         <tr>
-          <td>{{ b.client.user.last_name }} {{ b.client.user.first_name }}</td>
-          <td>{{ b.training.title }}</td>
+          <td class="fw-semibold">{{ sub.client.user.last_name }} {{ sub.client.user.first_name }}</td>
           <td>
-            <span class="badge bg-secondary">{{ b.get_status_display }}</span>
+            {% if sub.sessions_left == 999 %}
+                <span class="badge bg-warning text-dark">Безлимит</span>
+            {% elif sub.sessions_left > 0 %}
+                <span class="badge bg-info text-dark">{{ sub.sessions_left }} зан.</span>
+            {% else %}
+                <span class="badge bg-secondary">Закончился</span>
+            {% endif %}
           </td>
-          <td>{{ b.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ sub.start_date|date:"d.m.Y" }}</td>
+          <td>{{ sub.end_date|date:"d.m.Y" }}</td>
+          <td class="fw-bold text-success">+ {{ sub.price }} ₽</td>
+          <td>
+            {% if sub.is_active %}
+              <span class="badge bg-success">Активен</span>
+            {% else %}
+              <span class="badge bg-danger">Неактивен</span>
+            {% endif %}
+          </td>
         </tr>
         {% empty %}
-        <tr>
-          <td colspan="4" class="text-center text-muted">Записей пока нет</td>
-        </tr>
+        <tr><td colspan="6" class="text-center text-muted">Покупок не найдено</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+
+  <!-- ПАГИНАЦИЯ -->
+  {% if is_paginated %}
+  <nav class="mt-3">
+    <ul class="pagination justify-content-center mb-0">
+      {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link text-dark" href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}&month={{ selected_month }}&year={{ selected_year }}">&laquo;</a></li>
+      {% endif %}
+      
+      <li class="page-item active"><span class="page-link bg-dark border-dark">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+      {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link text-dark" href="?page={{ page_obj.next_page_number }}&q={{ search_query }}&month={{ selected_month }}&year={{ selected_year }}">&raquo;</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
 </div>
 
-<div class="card card-custom p-4 mt-4">
-  <h4 class="fw-bold mb-3">Отменённые тренировки (последние 10)</h4>
+<!-- ТРЕНИРОВКИ БЕЗ ТРЕНЕРА -->
+{% if orphan_trainings %}
+<div class="card card-custom p-4 mt-4 border-danger">
+  <h4 class="fw-bold mb-3 text-danger">⚠️ Тренировки без тренера</h4>
   <div class="table-responsive">
-    <table class="table table-hover align-middle">
+    <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
-        <tr>
-          <th>Название</th>
-          <th>Тренер</th>
-          <th>Время</th>
-        </tr>
+        <tr><th>Название</th><th>Время</th><th>Действие</th></tr>
       </thead>
       <tbody>
-        {% for t in cancelled_trainings %}
+        {% for t in orphan_trainings %}
         <tr>
           <td>{{ t.title }}</td>
-          <td>{{ t.trainer.user.last_name }}</td>
           <td>{{ t.start_time|date:"d.m.Y H:i" }}</td>
-        </tr>
-        {% empty %}
-        <tr>
-          <td colspan="3" class="text-center text-muted">Нет отменённых тренировок</td>
+          <td><a href="{% url 'delete_orphan_training' t.id %}" class="btn btn-sm btn-danger rounded-pill" onclick="return confirm('Удалить навсегда?')">Удалить</a></td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
+{% endif %}
+
 {% endblock %}

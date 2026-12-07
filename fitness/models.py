@@ -50,6 +50,7 @@ class Subscription(models.Model):
     end_date = models.DateField(verbose_name="Дата окончания")
     sessions_left = models.IntegerField(default=0, verbose_name="Осталось тренировок")
     is_active = models.BooleanField(default=True, verbose_name="Активен")
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="Стоимость")
 
     class Meta:
         verbose_name = "Абонемент"
@@ -65,13 +66,23 @@ class Subscription(models.Model):
 
 
 class Training(models.Model):
+    SPORT_CHOICES = [
+        ('boxing', 'Бокс'),
+        ('yoga', 'Йога'),
+        ('crossfit', 'Кроссфит'),
+        ('stretching', 'Растяжка'),
+        ('functional', 'Функциональный тренинг'),
+    ]
+
     title = models.CharField(max_length=200, verbose_name="Название")
-    trainer = models.ForeignKey(TrainerProfile, on_delete=models.SET_NULL, null=True, verbose_name="Тренер")
+    sport_type = models.CharField(max_length=20, choices=SPORT_CHOICES, default='boxing', verbose_name="Вид спорта")
+    trainer = models.ForeignKey(TrainerProfile, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Тренер")
     start_time = models.DateTimeField(verbose_name="Время начала")
     duration = models.IntegerField(default=60, help_text="Длительность в минутах", verbose_name="Длительность (мин)")
     capacity = models.IntegerField(default=15, help_text="Максимальное количество мест", verbose_name="Вместимость")
     price = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, verbose_name="Цена (разово)")
     is_cancelled = models.BooleanField(default=False, verbose_name="Отменена")
+    cancel_reason = models.TextField(blank=True, null=True, verbose_name="Причина отмены")
 
     class Meta:
         verbose_name = "Тренировка"
@@ -111,29 +122,3 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.client.user.last_name} -> {self.training.title}"
-
-
-class SubscriptionRequest(models.Model):
-    # Оставлено для совместимости с БД, если у вас уже были миграции
-    STATUS_CHOICES = [
-        ('PENDING', 'Ожидает'),
-        ('APPROVED', 'Одобрена'),
-        ('REJECTED', 'Отклонена'),
-    ]
-    TARIFF_CHOICES = [
-        ('8', '8 занятий (1 месяц)'),
-        ('12', '12 занятий (1.5 месяца)'),
-        ('24', 'Безлимит на 1 месяц'),
-    ]
-
-    client = models.ForeignKey(ClientProfile, on_delete=models.CASCADE, verbose_name="Клиент")
-    tariff = models.CharField(max_length=2, choices=TARIFF_CHOICES, verbose_name="Тариф")
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='PENDING', verbose_name="Статус")
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата заявки")
-
-    class Meta:
-        verbose_name = "Заявка на абонемент"
-        verbose_name_plural = "Заявки на абонементы"
-
-    def __str__(self):
-        return f"Заявка {self.client.user.last_name} ({self.get_tariff_display()})"
