@@ -1,128 +1,125 @@
 {% extends 'fitness/base.html' %} {% block content %}
 
-<!-- ЗАГОЛОВОК И КНОПКИ -->
+<!-- ЗАГОЛОВОК -->
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="fw-bold mb-0">📊 Дашборд</h2>
+    <h2 class="fw-bold mb-0">📊 Дашборд администратора</h2>
     <div class="d-flex gap-2">
-        <a href="{% url 'export_sales_csv' %}?month={{ selected_month }}&year={{ selected_year }}" class="btn btn-success rounded-pill px-3 shadow-sm">📥 Экспорт в Excel</a>
+        <a href="{% url 'export_sales_csv' %}" class="btn btn-success rounded-pill px-3 shadow-sm">📥 Экспорт</a>
         <a href="{% url 'admin:index' %}" class="btn btn-dark rounded-pill px-4 shadow-sm">⚙️ Админка</a>
     </div>
 </div>
 
 <!-- БЫСТРЫЕ ДЕЙСТВИЯ -->
-<div class="card card-custom p-4 mb-4">
-    <h5 class="fw-bold mb-3">🚀 Быстрые действия</h5>
+<div class="card card-custom p-3 mb-4">
     <div class="d-flex flex-wrap gap-2">
-        <a href="{% url 'admin:fitness_training_add' %}" class="btn btn-outline-primary rounded-pill">➕ Добавить тренировку</a>
-        <a href="{% url 'admin:fitness_trainerprofile_add' %}" class="btn btn-outline-primary rounded-pill">🏋️ Добавить тренера</a>
-        <a href="{% url 'admin:auth_user_changelist' %}" class="btn btn-outline-secondary rounded-pill">👥 Пользователи</a>
-        <a href="{% url 'admin:fitness_subscription_changelist' %}" class="btn btn-outline-secondary rounded-pill">💳 Все абонементы</a>
+        <a href="{% url 'admin:fitness_training_add' %}" class="btn btn-outline-primary rounded-pill btn-sm px-3">➕ Тренировка</a>
+        <a href="{% url 'admin:fitness_trainerprofile_add' %}" class="btn btn-outline-primary rounded-pill btn-sm px-3">🏋️ Тренер</a>
+        <a href="{% url 'admin:auth_user_changelist' %}" class="btn btn-outline-secondary rounded-pill btn-sm px-3">👥 Пользователи</a>
     </div>
 </div>
 
-<!-- ФИЛЬТРЫ И ПОИСК -->
-<div class="card card-custom p-4 mb-4">
-    <form method="get" class="row g-3 align-items-end">
-        <div class="col-md-4">
-            <label class="form-label small fw-bold text-muted">Поиск по клиенту</label>
-            <input type="text" name="q" class="form-control" placeholder="Имя или фамилия..." value="{{ search_query }}">
-        </div>
-        <div class="col-md-3">
-            <label class="form-label small fw-bold text-muted">Месяц</label>
-            <select name="month" class="form-select">
-                <option value="">Все месяцы</option>
-                {% for val, name in months %}
-                    <option value="{{ val }}" {% if selected_month == val|stringformat:"s" %}selected{% endif %}>{{ name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-3">
-            <label class="form-label small fw-bold text-muted">Год</label>
-            <select name="year" class="form-select">
-                <option value="">Все годы</option>
-                {% for y in years %}
-                    <option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-2">
-            <button type="submit" class="btn btn-dark w-100">Применить</button>
-        </div>
-    </form>
-</div>
-
-<!-- ФИНАНСЫ -->
+<!-- СТАТИСТИКА (4 карточки) -->
 <div class="row g-3 mb-4">
-  <div class="col-md-6">
-    <div class="card card-custom p-4 bg-dark text-white h-100">
-      <div class="d-flex justify-content-between align-items-center">
-        <div>
-          <div class="small text-warning text-uppercase fw-bold mb-1">Доход (по фильтру)</div>
-          <div class="display-5 fw-bold">{{ stats.total_revenue }} ₽</div>
-        </div>
-        <div class="display-3 text-secondary opacity-50">💰</div>
-      </div>
+  <div class="col-6 col-md-3">
+    <div class="card card-custom p-3 text-center">
+      <div class="display-6 fw-bold text-dark">{{ stats.clients }}</div>
+      <div class="text-muted small">Клиентов</div>
     </div>
   </div>
-  <div class="col-md-6">
-    <div class="card card-custom p-4 h-100" style="background: linear-gradient(135deg, #00509E 0%, #00B4D8 100%); color: white;">
-      <div class="d-flex justify-content-between align-items-center">
-        <div>
-          <div class="small text-white text-uppercase fw-bold mb-1 opacity-75">За текущий месяц</div>
-          <div class="display-5 fw-bold">{{ stats.month_revenue }} ₽</div>
-        </div>
-        <div class="display-3 text-white opacity-25">📈</div>
-      </div>
+  <div class="col-6 col-md-3">
+    <div class="card card-custom p-3 text-center">
+      <div class="display-6 fw-bold text-dark">{{ stats.trainers }}</div>
+      <div class="text-muted small">Тренеров</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card card-custom p-3 text-center">
+      <div class="display-6 fw-bold text-dark">{{ stats.trainings }}</div>
+      <div class="text-muted small">Тренировок</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card card-custom p-3 text-center">
+      <div class="display-6 fw-bold text-success">{{ stats.active_subs }}</div>
+      <div class="text-muted small">Активных абон.</div>
     </div>
   </div>
 </div>
 
-<!-- КАЛЕНДАРЬ ПРОДАЖ -->
+<!-- ФИНАНСЫ И ГРАФИК -->
 <div class="card card-custom p-4 mb-4">
-    <h5 class="fw-bold mb-3">📅 Календарь продаж (по дням)</h5>
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h4 class="fw-bold mb-0">📈 График продаж</h4>
+            <p class="text-muted small mb-0">Динамика выручки за {{ current_year }} год</p>
+        </div>
+        
+        <!-- ФИЛЬТР (AJAX) -->
+        <select id="periodSelector" name="period" class="form-select form-select-sm fw-bold" style="width: auto;">
+            <option value="month" {% if period == 'month' %}selected{% endif %}>Доход за этот месяц</option>
+            <option value="year" {% if period == 'year' %}selected{% endif %}>Доход за весь год</option>
+        </select>
+    </div>
+
+    <div class="row align-items-center mb-4">
+        <div class="col-md-6">
+            <div class="p-4 rounded-4" style="background: linear-gradient(135deg, #002B5B 0%, #00509E 100%); color: white;">
+                <div class="text-uppercase small fw-bold opacity-75 mb-1" id="revenueLabel">
+                    {% if period == 'month' %}Выручка за месяц{% else %}Общая выручка за год{% endif %}
+                </div>
+                <div class="display-4 fw-bold" id="totalRevenueValue">{{ total_revenue|floatformat:0 }} ₽</div>
+            </div>
+        </div>
+        <div class="col-md-6 mt-3 mt-md-0">
+            <div class="p-4 rounded-4 bg-light border">
+                <div class="text-uppercase small fw-bold text-muted mb-1">Средний чек</div>
+                <div class="display-6 fw-bold text-dark" id="avgCheckValue">{{ avg_check|floatformat:0 }} ₽</div>
+                <div class="small text-muted mt-1">На основе <span id="paymentsCount">{{ payments_count }}</span> продаж</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="height: 300px;">
+        <canvas id="salesChart"></canvas>
+    </div>
+</div>
+
+<!-- ПОПУЛЯРНОСТЬ ТАРИФОВ -->
+<div class="card card-custom p-4 mb-4">
+    <h4 class="fw-bold mb-3">🏆 Популярность тарифов</h4>
     <div class="table-responsive">
-        <table class="table table-sm table-hover text-center">
+        <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
-                <tr><th>Дата</th><th>Кол-во покупок</th><th>Выручка</th></tr>
+                <tr><th>Тариф</th><th>Купили</th><th>Выручка</th></tr>
             </thead>
             <tbody>
-                {% for sale in daily_sales %}
+                {% for ts in tariff_stats %}
                 <tr>
-                    <td>{{ sale.day|date:"d.m.Y" }}</td>
-                    <td><span class="badge bg-primary rounded-pill">{{ sale.count }}</span></td>
-                    <td class="fw-bold text-success">{{ sale.total }} ₽</td>
+                    <td class="fw-semibold">{{ ts.tariff__name }}</td>
+                    <td><span class="badge bg-primary rounded-pill">{{ ts.total_sales }} шт.</span></td>
+                    <td class="text-success fw-bold">{{ ts.total_revenue|floatformat:0 }} ₽</td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="3" class="text-muted">Продаж за этот период нет</td></tr>
+                <tr><td colspan="3" class="text-muted text-center">Нет данных</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
 
-<!-- ПОСЛЕДНИЕ ПОКУПКИ -->
+<!-- ПОСЛЕДНИЕ ПОКУПКИ (ПАГИНАЦИЯ page_subs) -->
 <div class="card card-custom p-4 mt-4">
   <h4 class="fw-bold mb-3">Последние покупки абонементов</h4>
   <div class="table-responsive">
-    <table class="table table-hover align-middle">
+    <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
-        <tr>
-            <th>Клиент</th><th>Тариф</th><th>Начало</th><th>Конец</th><th>Стоимость</th><th>Статус</th>
-        </tr>
+        <tr><th>Клиент</th><th>Тариф</th><th>Начало</th><th>Конец</th><th>Стоимость</th><th>Статус</th></tr>
       </thead>
       <tbody>
         {% for sub in recent_subs %}
         <tr>
-          <td class="fw-semibold">{{ sub.client.user.last_name }} {{ sub.client.user.first_name }}</td>
-          <td>
-            {% if sub.sessions_left == 999 %}
-                <span class="badge bg-warning text-dark">Безлимит</span>
-            {% elif sub.sessions_left > 0 %}
-                <span class="badge bg-info text-dark">{{ sub.sessions_left }} зан.</span>
-            {% else %}
-                <span class="badge bg-secondary">Закончился</span>
-            {% endif %}
-          </td>
+          <td class="fw-semibold">{{ sub.client.user.last_name }} {{ sub.client.user.first_name|slice:":1" }}.</td>
+          <td><span class="badge bg-light text-dark border">{{ sub.tariff.name|default:"—" }}</span></td>
           <td>{{ sub.start_date|date:"d.m.Y" }}</td>
           <td>{{ sub.end_date|date:"d.m.Y" }}</td>
           <td class="fw-bold text-success">+ {{ sub.price }} ₽</td>
@@ -130,56 +127,226 @@
             {% if sub.is_active %}
               <span class="badge bg-success">Активен</span>
             {% else %}
-              <span class="badge bg-danger">Неактивен</span>
+              <span class="badge bg-secondary">Неактивен</span>
             {% endif %}
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-center text-muted">Покупок не найдено</td></tr>
+        <tr><td colspan="6" class="text-center text-muted py-4">Покупок не найдено</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
-  <!-- ПАГИНАЦИЯ -->
-  {% if is_paginated %}
-  <nav class="mt-3">
-    <ul class="pagination justify-content-center mb-0">
-      {% if page_obj.has_previous %}
-        <li class="page-item"><a class="page-link text-dark" href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}&month={{ selected_month }}&year={{ selected_year }}">&laquo;</a></li>
+  <!-- ПАГИНАЦИЯ ПОКУПОК -->
+  {% if recent_subs.has_other_pages %}
+  <nav class="mt-4">
+    <ul class="pagination justify-content-center">
+      {% if recent_subs.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page_subs={{ recent_subs.previous_page_number }}&period={{ period }}&year={{ current_year }}">&laquo;</a></li>
       {% endif %}
-      
-      <li class="page-item active"><span class="page-link bg-dark border-dark">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
-
-      {% if page_obj.has_next %}
-        <li class="page-item"><a class="page-link text-dark" href="?page={{ page_obj.next_page_number }}&q={{ search_query }}&month={{ selected_month }}&year={{ selected_year }}">&raquo;</a></li>
+      {% for num in recent_subs.paginator.page_range %}
+          {% if recent_subs.number == num %}
+              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+          {% elif num > recent_subs.number|add:'-4' and num < recent_subs.number|add:'4' %}
+              <li class="page-item"><a class="page-link" href="?page_subs={{ num }}&period={{ period }}&year={{ current_year }}">{{ num }}</a></li>
+          {% endif %}
+      {% endfor %}
+      {% if recent_subs.has_next %}
+        <li class="page-item"><a class="page-link" href="?page_subs={{ recent_subs.next_page_number }}&period={{ period }}&year={{ current_year }}">&raquo;</a></li>
       {% endif %}
     </ul>
   </nav>
   {% endif %}
 </div>
 
-<!-- ТРЕНИРОВКИ БЕЗ ТРЕНЕРА -->
-{% if orphan_trainings %}
-<div class="card card-custom p-4 mt-4 border-danger">
-  <h4 class="fw-bold mb-3 text-danger">⚠️ Тренировки без тренера</h4>
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr><th>Название</th><th>Время</th><th>Действие</th></tr>
-      </thead>
-      <tbody>
-        {% for t in orphan_trainings %}
-        <tr>
-          <td>{{ t.title }}</td>
-          <td>{{ t.start_time|date:"d.m.Y H:i" }}</td>
-          <td><a href="{% url 'delete_orphan_training' t.id %}" class="btn btn-sm btn-danger rounded-pill" onclick="return confirm('Удалить навсегда?')">Удалить</a></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+<!-- ЗАПИСИ И ОТМЕНЫ (ПАГИНАЦИЯ) -->
+<div class="row mt-4 mb-5">
+    <div class="col-md-6 mb-4">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="fw-bold mb-3">Последние записи</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Клиент</th><th>Тренировка</th><th>Статус</th></tr></thead>
+                    <tbody>
+                        {% for b in recent_bookings %}
+                        <tr>
+                            <td>{{ b.client.user.last_name }}</td>
+                            <td>{{ b.training.title|truncatechars:15 }}</td>
+                            <td><span class="badge bg-secondary">{{ b.get_status_display }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if recent_bookings.has_other_pages %}
+            <nav class="mt-3">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    {% if recent_bookings.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page_bookings={{ recent_bookings.previous_page_number }}&period={{ period }}&year={{ current_year }}">&laquo;</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">{{ recent_bookings.number }}</span></li>
+                    {% if recent_bookings.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page_bookings={{ recent_bookings.next_page_number }}&period={{ period }}&year={{ current_year }}">&raquo;</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="fw-bold mb-3">Отменённые тренировки</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Название</th><th>Время</th><th>Причина</th></tr></thead>
+                    <tbody>
+                        {% for t in cancelled_trainings %}
+                        <tr>
+                            <td>{{ t.title|truncatechars:15 }}</td>
+                            <td>{{ t.start_time|date:"d.m.Y" }}</td>
+                            <td><span class="text-danger small">{{ t.cancel_reason|default:"—"|truncatechars:20 }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if cancelled_trainings.has_other_pages %}
+            <nav class="mt-3">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    {% if cancelled_trainings.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page_cancelled={{ cancelled_trainings.previous_page_number }}&period={{ period }}&year={{ current_year }}">&laquo;</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">{{ cancelled_trainings.number }}</span></li>
+                    {% if cancelled_trainings.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page_cancelled={{ cancelled_trainings.next_page_number }}&period={{ period }}&year={{ current_year }}">&raquo;</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
 </div>
-{% endif %}
+
+<!-- ПОДКЛЮЧАЕМ CHART.JS -->
+<!-- ПОДКЛЮЧАЕМ CHART.JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Переменная для хранения экземпляра графика, чтобы можно было его уничтожать перед перерисовкой
+    let salesChart = null; 
+
+    // Функция для отрисовки (или перерисовки) графика
+    function renderChart(labels, revenueData, countData) {
+        const canvas = document.getElementById('salesChart');
+        if (!canvas) {
+            console.error('Canvas элемент salesChart не найден!');
+            return;
+        }
+        
+        // Если график уже был нарисован, уничтожаем его (иначе Chart.js будет накладывать их друг на друга)
+        if (salesChart) {
+            salesChart.destroy(); 
+        }
+        
+        const ctx = canvas.getContext('2d');
+        salesChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Выручка (₽)',
+                    data: revenueData,
+                    backgroundColor: 'rgba(0, 180, 216, 0.7)', // Фирменный голубой
+                    borderColor: 'rgba(0, 180, 216, 1)',
+                    borderWidth: 2,
+                    borderRadius: 6,
+                    yAxisID: 'y'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let index = context.dataIndex;
+                                return [
+                                    'Выручка: ' + context.raw.toLocaleString('ru-RU') + ' ₽', 
+                                    'Кол-во покупок: ' + countData[index]
+                                ];
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true, 
+                        ticks: { 
+                            callback: function(value) { 
+                                return value.toLocaleString('ru-RU') + ' ₽'; 
+                            } 
+                        } 
+                    }
+                }
+            }
+        });
+    }
+
+    // Инициализация графика при первой загрузке страницы
+    document.addEventListener("DOMContentLoaded", function() {
+        // Данные из Django передаются как JSON через safe
+        const initialLabels = {{ chart_labels|safe }};
+        const initialRevenue = {{ chart_revenue|safe }};
+        const initialCount = {{ chart_count|safe }};
+        
+        renderChart(initialLabels, initialRevenue, initialCount);
+    });
+
+    // AJAX обработчик для смены периода (Месяц / Год)
+    const periodSelector = document.getElementById('periodSelector');
+    if (periodSelector) {
+        periodSelector.addEventListener('change', function() {
+            const period = this.value;
+            const year = "{{ current_year }}";
+            
+            // Меняем прозрачность, пока идет загрузка
+            this.style.opacity = '0.5';
+
+            fetch(`/dashboard/?period=${period}&year=${year}`, {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest', // Говорим Django, что это AJAX
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Ошибка сети');
+                return response.json();
+            })
+            .then(data => {
+                // Обновляем текст и цифры в карточках
+                document.getElementById('revenueLabel').innerText = period === 'month' ? 'Выручка за месяц' : 'Общая выручка за год';
+                document.getElementById('totalRevenueValue').innerText = data.total_revenue.toLocaleString('ru-RU') + ' ₽';
+                document.getElementById('avgCheckValue').innerText = data.avg_check.toLocaleString('ru-RU') + ' ₽';
+                document.getElementById('paymentsCount').innerText = data.payments_count;
+                
+                // Перерисовываем график с новыми данными
+                renderChart(data.chart_labels, data.chart_revenue, data.chart_count);
+                
+                // Возвращаем прозрачность
+                periodSelector.style.opacity = '1';
+            })
+            .catch(error => {
+                console.error('Ошибка AJAX:', error);
+                periodSelector.style.opacity = '1';
+                alert('Не удалось загрузить данные. Проверьте консоль (F12).');
+            });
+        });
+    }
+</script>
 
 {% endblock %}

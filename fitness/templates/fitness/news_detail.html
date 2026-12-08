@@ -1,0 +1,50 @@
+{% extends 'fitness/base.html' %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">📰 Новости и акции</h2>
+    <a href="{% url 'home' %}" class="btn btn-outline-dark rounded-pill">← На главную</a>
+</div>
+
+<div class="row g-4">
+    {% for item in news %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card card-custom h-100">
+                <div class="p-4" style="background: linear-gradient(135deg, #f0f4f8 0%, #e2ecf5 100%); border-bottom: 1px solid #e3ebf3;">
+                    <h4 class="fw-bold mb-1">{{ item.title }}</h4>
+                    <p class="text-muted small mb-0">📅 {{ item.published_at|date:"d.m.Y" }}</p>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-muted">{{ item.text|truncatewords:20 }}</p>
+                    <a href="{% url 'news_detail' item.id %}" class="btn btn-accent w-100">Читать далее</a>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12 text-center py-5">
+            <h4 class="text-muted">Новостей пока нет 😔</h4>
+        </div>
+    {% endfor %}
+</div>
+
+<!-- ПАГИНАЦИЯ -->
+{% if news.has_other_pages %}
+<nav class="mt-5">
+    <ul class="pagination justify-content-center">
+        {% if news.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ news.previous_page_number }}">&laquo;</a></li>
+        {% endif %}
+        {% for num in news.paginator.page_range %}
+            {% if news.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num > news.number|add:'-4' and num < news.number|add:'4' %}
+                <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+            {% endif %}
+        {% endfor %}
+        {% if news.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ news.next_page_number }}">&raquo;</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

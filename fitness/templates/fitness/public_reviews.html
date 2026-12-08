@@ -1,0 +1,72 @@
+{% extends 'fitness/base.html' %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">⭐ Отзывы наших клиентов</h2>
+    <a href="{% url 'home' %}" class="btn btn-outline-dark rounded-pill">← На главную</a>
+</div>
+
+<div class="row">
+    <!-- Форма добавления отзыва -->
+    <div class="col-md-4 mb-4">
+        <div class="card card-custom p-4">
+            <h5 class="fw-bold mb-3">Оставить отзыв</h5>
+            {% if can_review %}
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Ваша оценка</label>
+                        <select name="rating" class="form-select" required>
+                            <option value="5">5 ⭐⭐⭐⭐⭐ Отлично</option>
+                            <option value="4">4 ⭐⭐⭐⭐ Хорошо</option>
+                            <option value="3">3 ⭐⭐⭐ Нормально</option>
+                            <option value="2">2 ⭐⭐ Плохо</option>
+                            <option value="1">1 ⭐ Ужасно</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Текст отзыва</label>
+                        <textarea name="text" class="form-control" rows="4" required placeholder="Поделитесь впечатлениями..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-accent w-100">Отправить</button>
+                </form>
+            {% else %}
+                <div class="alert alert-info small mb-0">
+                    {% if not user.is_authenticated %}
+                        <a href="{% url 'login' %}">Войдите</a>, чтобы оставить отзыв.
+                    {% else %}
+                        Вы уже оставили отзыв или не являетесь клиентом.
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Список отзывов -->
+    <div class="col-md-8">
+        <div class="row g-3">
+            {% for review in reviews %}
+            <div class="col-12">
+                <div class="card card-custom p-4">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="fw-bold mb-1">{{ review.client.user.first_name }} {{ review.client.user.last_name|slice:":1" }}.</h6>
+                        <div class="text-warning">
+                            {% for i in "12345"|make_list %}
+                                {% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <p class="text-muted small mb-2">{{ review.created_at|date:"d.m.Y" }}</p>
+                    <p class="mb-0">{{ review.text }}</p>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <h5 class="text-muted">Отзывов пока нет. Будьте первым!</h5>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

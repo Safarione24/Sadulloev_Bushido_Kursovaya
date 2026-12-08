@@ -1,0 +1,35 @@
+{% extends 'fitness/base.html' %}
+{% block content %}
+
+<div class="text-center mb-5 mt-3">
+    <h2 class="fw-bold">Наши тарифы</h2>
+    <p class="text-muted">Выберите подходящий вариант для достижения ваших целей</p>
+</div>
+
+<div class="row g-4 justify-content-center">
+    {% for tariff in tariffs %}
+    <div class="col-md-4">
+        <div class="card card-custom p-4 h-100 text-center">
+            <h4 class="fw-bold mb-3">{{ tariff.name }}</h4>
+            <div class="display-4 fw-bold text-danger mb-3">{{ tariff.price }} <span class="fs-4">₽</span></div>
+            <p class="text-muted mb-1">⏳ Срок действия: {{ tariff.period_days }} дней</p>
+            {% if tariff.visits_limit %}
+            <p class="text-muted mb-1">🎟️ Занятий: {{ tariff.visits_limit }}</p>
+            {% else %}
+            <p class="text-muted mb-1">🎟️ Безлимит</p>
+            {% endif %}
+            {% if tariff.time_restriction %}
+            <p class="text-muted mb-3">⏰ Ограничение: {{ tariff.time_restriction }}</p>
+            {% endif %}
+            <p class="small text-secondary mb-4">{{ tariff.description }}</p>
+
+            {% if user.is_authenticated and user.clientprofile %}
+            <a href="{% url 'buy_subscription' %}" class="btn btn-accent mt-auto w-100">Купить</a> {% else %}
+            <a href="{% url 'login' %}" class="btn btn-outline-dark mt-auto w-100 rounded-3">Войдите, чтобы купить</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

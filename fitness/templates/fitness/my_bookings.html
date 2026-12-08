@@ -16,10 +16,7 @@
                     <small class="text-muted">Осталось: <b>{{ sub.sessions_left }}</b> · До: {{ sub.end_date|date:"d.m.Y" }}</small>
                 </div>
                 <div>
-                    <a href="{% url 'cancel_subscription' %}" class="btn btn-sm btn-outline-danger rounded-pill"
-                       onclick="return confirm('Вы уверены, что хотите отменить абонемент? Оставшиеся занятия сгорят.')">
-                        Отменить абонемент
-                    </a>
+                    <a href="{% url 'cancel_subscription' %}" class="btn btn-sm btn-outline-danger rounded-pill" onclick="return confirm('Вы уверены? Занятия сгорят.')">Отменить абонемент</a>
                 </div>
             </div>
         {% else %}
@@ -41,49 +38,43 @@
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
-                <tr>
-                    <th>Тренировка</th>
-                    <th>Дата и время</th>
-                    <th>Тренер</th>
-                    <th>Статус</th>
-                    <th>Действия</th>
-                </tr>
+                <tr><th>Тренировка</th><th>Дата и время</th><th>Тренер</th><th>Статус</th><th>Действия</th></tr>
             </thead>
             <tbody>
                 {% for booking in bookings %}
                 <tr>
-                    <td class="fw-bold">
-                        {{ booking.training.title }}
-                        {% if booking.training.is_cancelled %}
-                            <br><small class="text-danger">Отменена тренером</small>
-                            {% if booking.training.cancel_reason %}
-                                <br><small class="text-muted">Причина: {{ booking.training.cancel_reason }}</small>
-                            {% endif %}
-                        {% endif %}
-                    </td>
+                    <td class="fw-bold">{{ booking.training.title }}</td>
                     <td>{{ booking.training.start_time|date:"d.m.Y H:i" }}</td>
-                    <td>
-                        {% if booking.training.trainer %}
-                            {{ booking.training.trainer.user.last_name }}
-                        {% else %}
-                            <span class="text-muted">—</span>
-                        {% endif %}
-                    </td>
+                    <td>{% if booking.training.trainer %}{{ booking.training.trainer.user.last_name }}{% else %}—{% endif %}</td>
                     <td>
                         {% if booking.status == 'CONFIRMED' %}
                             <span class="badge-status status-confirmed">Подтверждена</span>
-                        {% elif booking.status == 'CANCELLED' %}
-                            <span class="badge-status status-cancelled">Отменена</span>
                         {% elif booking.status == 'ATTENDED' %}
-                            <span class="badge-status status-attended">Посещена</span>
+                            <span class="badge-status status-attended mb-2">Посещена</span>
+                            <div class="mt-2">
+                                {% if booking.rating %}
+                                    <span class="text-warning">{% for i in "12345"|make_list %}{% if forloop.counter <= booking.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+                                {% else %}
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-warning rounded-pill dropdown-toggle" type="button" data-bs-toggle="dropdown">Оценить</button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" href="{% url 'rate_training' booking.id 5 %}">5 ★</a></li>
+                                            <li><a class="dropdown-item" href="{% url 'rate_training' booking.id 4 %}">4 ★</a></li>
+                                            <li><a class="dropdown-item" href="{% url 'rate_training' booking.id 3 %}">3 ★</a></li>
+                                            <li><a class="dropdown-item" href="{% url 'rate_training' booking.id 2 %}">2 ★</a></li>
+                                            <li><a class="dropdown-item" href="{% url 'rate_training' booking.id 1 %}">1 ★</a></li>
+                                        </ul>
+                                    </div>
+                                {% endif %}
+                            </div>
                         {% elif booking.status == 'MISSED' %}
                             <span class="badge-status bg-warning text-dark">Пропущена</span>
                         {% else %}
-                            <span class="badge-status bg-light text-dark">{{ booking.get_status_display }}</span>
+                            <span class="badge-status status-cancelled">{{ booking.get_status_display }}</span>
                         {% endif %}
                     </td>
                     <td>
-                        {% if booking.status in 'PENDING CONFIRMED' and booking.training.start_time > now and not booking.training.is_cancelled %}
+                        {% if booking.status in 'PENDING CONFIRMED' and booking.training.start_time > now %}
                             <a href="{% url 'cancel_booking' booking.id %}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Точно отменить?')">Отменить</a>
                         {% else %}
                             <span class="text-muted small">—</span>
@@ -91,9 +82,7 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr>
-                    <td colspan="5" class="text-center py-4 text-muted">Нет записей по выбранному фильтру</td>
-                </tr>
+                <tr><td colspan="5" class="text-center py-4 text-muted">Нет записей</td></tr>
                 {% endfor %}
             </tbody>
         </table>
