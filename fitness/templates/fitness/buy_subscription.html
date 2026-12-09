@@ -8,56 +8,78 @@
                 <p class="text-muted">Выберите подходящий тариф. Доступ активируется мгновенно.</p>
             </div>
 
-            <form method="post">
+            <form id="buyForm">
                 {% csrf_token %}
                 <div class="row g-4">
                     {% for tariff in tariffs %}
                     <div class="col-md-4">
                         <label class="d-block p-4 border rounded-4 text-center cursor-pointer h-100 tariff-card position-relative">
                             <input type="radio" name="tariff_id" value="{{ tariff.id }}" class="form-check-input mb-3" required>
-                            
-                            <h4 class="fw-bold mb-2">{{ tariff.name }}</h4>
-                            
-                            <div class="display-5 fw-bold text-danger mb-3">
-                                {{ tariff.price }} <span class="fs-5">₽</span>
-                            </div>
-                            
+                            <h5 class="fw-bold text-info mb-2">{{ tariff.name }}</h5>
+                            <div class="display-6 fw-bold mb-3">{{ tariff.price }} <span class="fs-5">₽</span></div>
                             <div class="text-muted small mb-2">
-                                ⏳ {{ tariff.period_days }} дней
+                                {% if tariff.visits_limit == 999 %}🎟️ Безлимит{% else %}🎟️ {{ tariff.visits_limit }} занятий{% endif %}
                             </div>
-                            <div class="text-muted small mb-2">
-                                {% if tariff.visits_limit %}
-                                    🎟️ {{ tariff.visits_limit }} занятий
-                                {% else %}
-                                    🎟️ Безлимит
-                                {% endif %}
-                            </div>
-                            {% if tariff.time_restriction %}
-                                <div class="text-muted small mb-2">
-                                    ⏰ {{ tariff.time_restriction }}
-                                </div>
-                            {% endif %}
-                            
-                            {% if tariff.name == 'Безлимит на 1 месяц' %}
-                                <span class="position-absolute top-0 start-50 translate-middle badge rounded-pill bg-warning text-dark border border-white" style="z-index: 10; margin-top: -10px;">Хит продаж</span>
-                            {% endif %}
                         </label>
                     </div>
                     {% endfor %}
                 </div>
-                
+
                 <div class="alert alert-secondary mt-5 small text-center">
                     <i>💳 В демонстрационной версии проекта реальная оплата не взимается. Абонемент активируется автоматически.</i>
                 </div>
 
-                <button type="submit" class="btn btn-accent w-100 mt-3 py-3 fs-5">Оплатить и активировать</button>
+                <button type="submit" class="btn btn-accent w-100 mt-3 py-3 fs-5" id="submitBtn">Оплатить и активировать</button>
             </form>
         </div>
     </div>
 </div>
 <style>
     .tariff-card { transition: all 0.2s; cursor: pointer; border: 2px solid #e3ebf3 !important; }
-    .tariff-card:hover { border-color: #00B4D8 !important; background: #f0f8ff; box-shadow: 0 4px 12px rgba(0, 180, 216, 0.2); }
-    .tariff-card:has(input:checked) { border-color: #00509E !important; background: #f0f8ff; box-shadow: 0 4px 12px rgba(0,80,158,0.15); }
+    .tariff-card:hover { border-color: #00B4D8 !important; background: #f0f8ff; }
+    .tariff-card:has(input:checked) { border-color: #00509E !important; background: #f0f8ff; }
 </style>
+
+<script>
+    document.getElementById('buyForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        const formData = new FormData(this);
+        const tariffId = formData.get('tariff_id');
+
+        if (!tariffId) {
+            showToast('Выберите тариф перед оплатой.', 'danger');
+            return;
+        }
+
+        btn.innerHTML = '⏳ Обработка...';
+        btn.disabled = true;
+
+        fetch("{% url 'buy_subscription' %}", {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                showToast(data.message, 'success');
+                setTimeout(() => window.location.href = data.redirect, 1000);
+            } else {
+                showToast(data.message, 'danger');
+                btn.innerHTML = 'Оплатить и активировать';
+                btn.disabled = false;
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка:', error);
+            btn.innerHTML = 'Оплатить и активировать';
+            btn.disabled = false;
+            showToast('Ошибка при покупке', 'danger');
+        });
+    });
+</script>
 {% endblock %}

@@ -17,15 +17,15 @@ class ClientProfile(models.Model):
 
     def has_active_subscription(self):
         return self.subscription_set.filter(
-            is_active=True, 
-            end_date__gte=timezone.now().date(), 
+            is_active=True,
+            end_date__gte=timezone.now().date(),
             sessions_left__gt=0
         ).exclude(frozen_until__gte=timezone.now().date()).exists()
 
     def get_active_subscription(self):
         return self.subscription_set.filter(
-            is_active=True, 
-            end_date__gte=timezone.now().date(), 
+            is_active=True,
+            end_date__gte=timezone.now().date(),
             sessions_left__gt=0
         ).exclude(frozen_until__gte=timezone.now().date()).order_by('end_date').first()
 
@@ -123,7 +123,7 @@ class Training(models.Model):
     program = models.ForeignKey(GroupProgram, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Программа")
     gym = models.ForeignKey(Gym, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Зал")
     trainer = models.ForeignKey(TrainerProfile, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Тренер")
-    
+
     start_time = models.DateTimeField(verbose_name="Время начала")
     end_time = models.DateTimeField(verbose_name="Время окончания")
     capacity = models.IntegerField(default=15, verbose_name="Вместимость")
@@ -181,6 +181,17 @@ class Booking(models.Model):
     def __str__(self):
         return f"{self.client.user.last_name} -> {self.training.title}"
 
+    @property
+    def can_cancel(self):
+        """Можно ли отменить запись: статус активный и до начала > 2 часов."""
+        if self.status not in ['PENDING', 'CONFIRMED']:
+            return False
+        return (self.training.start_time - timezone.now()) > timezone.timedelta(hours=2)
+
+    @property
+    def is_past(self):
+        return self.training.start_time < timezone.now()
+
 
 class Payment(models.Model):
     PURPOSE_CHOICES = [
@@ -202,10 +213,9 @@ class Payment(models.Model):
     client = models.ForeignKey(ClientProfile, on_delete=models.CASCADE, verbose_name="Клиент")
     subscription = models.ForeignKey(Subscription, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Связанный абонемент")
     amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Сумма")
-    
-    # ВАЖНО: Здесь мы заменили auto_now_add=True на default=timezone.now
+
     payment_date = models.DateTimeField(default=timezone.now, verbose_name="Дата платежа")
-    
+
     method = models.CharField(max_length=20, choices=METHOD_CHOICES, default='CARD', verbose_name="Способ оплаты")
     purpose = models.CharField(max_length=20, choices=PURPOSE_CHOICES, default='SUBSCRIPTION', verbose_name="Назначение")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='SUCCESS', verbose_name="Статус")
@@ -216,6 +226,7 @@ class Payment(models.Model):
 
     def __str__(self):
         return f"Платёж {self.client.user.last_name} на {self.amount} ₽"
+
 
 class LeadRequest(models.Model):
     TYPE_CHOICES = [

@@ -18,7 +18,7 @@
     </div>
 </div>
 
-<!-- СТАТИСТИКА (4 карточки) -->
+<!-- СТАТИСТИКА -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3">
     <div class="card card-custom p-3 text-center">
@@ -53,8 +53,7 @@
             <h4 class="fw-bold mb-0">📈 График продаж</h4>
             <p class="text-muted small mb-0">Динамика выручки за {{ current_year }} год</p>
         </div>
-        
-        <!-- ФИЛЬТР (AJAX) -->
+
         <select id="periodSelector" name="period" class="form-select form-select-sm fw-bold" style="width: auto;">
             <option value="month" {% if period == 'month' %}selected{% endif %}>Доход за этот месяц</option>
             <option value="year" {% if period == 'year' %}selected{% endif %}>Доход за весь год</option>
@@ -107,7 +106,7 @@
     </div>
 </div>
 
-<!-- ПОСЛЕДНИЕ ПОКУПКИ (ПАГИНАЦИЯ page_subs) -->
+<!-- ПОСЛЕДНИЕ ПОКУПКИ -->
 <div class="card card-custom p-4 mt-4">
   <h4 class="fw-bold mb-3">Последние покупки абонементов</h4>
   <div class="table-responsive">
@@ -138,7 +137,6 @@
     </table>
   </div>
 
-  <!-- ПАГИНАЦИЯ ПОКУПОК -->
   {% if recent_subs.has_other_pages %}
   <nav class="mt-4">
     <ul class="pagination justify-content-center">
@@ -160,7 +158,7 @@
   {% endif %}
 </div>
 
-<!-- ЗАПИСИ И ОТМЕНЫ (ПАГИНАЦИЯ) -->
+<!-- ЗАПИСИ И ОТМЕНЫ -->
 <div class="row mt-4 mb-5">
     <div class="col-md-6 mb-4">
         <div class="card card-custom p-4 h-100">
@@ -194,7 +192,7 @@
             {% endif %}
         </div>
     </div>
-    
+
     <div class="col-md-6 mb-4">
         <div class="card card-custom p-4 h-100">
             <h5 class="fw-bold mb-3">Отменённые тренировки</h5>
@@ -229,27 +227,20 @@
     </div>
 </div>
 
-<!-- ПОДКЛЮЧАЕМ CHART.JS -->
-<!-- ПОДКЛЮЧАЕМ CHART.JS -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-    // Переменная для хранения экземпляра графика, чтобы можно было его уничтожать перед перерисовкой
-    let salesChart = null; 
+    let salesChart = null;
+    const dashboardUrl = "{% url 'admin_dashboard' %}";
 
-    // Функция для отрисовки (или перерисовки) графика
     function renderChart(labels, revenueData, countData) {
         const canvas = document.getElementById('salesChart');
-        if (!canvas) {
-            console.error('Canvas элемент salesChart не найден!');
-            return;
-        }
-        
-        // Если график уже был нарисован, уничтожаем его (иначе Chart.js будет накладывать их друг на друга)
+        if (!canvas) return;
+
         if (salesChart) {
-            salesChart.destroy(); 
+            salesChart.destroy();
         }
-        
+
         const ctx = canvas.getContext('2d');
         salesChart = new Chart(ctx, {
             type: 'bar',
@@ -258,7 +249,7 @@
                 datasets: [{
                     label: 'Выручка (₽)',
                     data: revenueData,
-                    backgroundColor: 'rgba(0, 180, 216, 0.7)', // Фирменный голубой
+                    backgroundColor: 'rgba(0, 180, 216, 0.7)',
                     borderColor: 'rgba(0, 180, 216, 1)',
                     borderWidth: 2,
                     borderRadius: 6,
@@ -275,7 +266,7 @@
                             label: function(context) {
                                 let index = context.dataIndex;
                                 return [
-                                    'Выручка: ' + context.raw.toLocaleString('ru-RU') + ' ₽', 
+                                    'Выручка: ' + context.raw.toLocaleString('ru-RU') + ' ₽',
                                     'Кол-во покупок: ' + countData[index]
                                 ];
                             }
@@ -283,43 +274,37 @@
                     }
                 },
                 scales: {
-                    y: { 
-                        beginAtZero: true, 
-                        ticks: { 
-                            callback: function(value) { 
-                                return value.toLocaleString('ru-RU') + ' ₽'; 
-                            } 
-                        } 
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString('ru-RU') + ' ₽';
+                            }
+                        }
                     }
                 }
             }
         });
     }
 
-    // Инициализация графика при первой загрузке страницы
     document.addEventListener("DOMContentLoaded", function() {
-        // Данные из Django передаются как JSON через safe
         const initialLabels = {{ chart_labels|safe }};
         const initialRevenue = {{ chart_revenue|safe }};
         const initialCount = {{ chart_count|safe }};
-        
         renderChart(initialLabels, initialRevenue, initialCount);
     });
 
-    // AJAX обработчик для смены периода (Месяц / Год)
     const periodSelector = document.getElementById('periodSelector');
     if (periodSelector) {
         periodSelector.addEventListener('change', function() {
             const period = this.value;
             const year = "{{ current_year }}";
-            
-            // Меняем прозрачность, пока идет загрузка
             this.style.opacity = '0.5';
 
-            fetch(`/dashboard/?period=${period}&year=${year}`, {
+            fetch(`${dashboardUrl}?period=${period}&year=${year}`, {
                 method: 'GET',
                 headers: {
-                    'X-Requested-With': 'XMLHttpRequest', // Говорим Django, что это AJAX
+                    'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
                 }
             })
@@ -328,16 +313,11 @@
                 return response.json();
             })
             .then(data => {
-                // Обновляем текст и цифры в карточках
                 document.getElementById('revenueLabel').innerText = period === 'month' ? 'Выручка за месяц' : 'Общая выручка за год';
                 document.getElementById('totalRevenueValue').innerText = data.total_revenue.toLocaleString('ru-RU') + ' ₽';
                 document.getElementById('avgCheckValue').innerText = data.avg_check.toLocaleString('ru-RU') + ' ₽';
                 document.getElementById('paymentsCount').innerText = data.payments_count;
-                
-                // Перерисовываем график с новыми данными
                 renderChart(data.chart_labels, data.chart_revenue, data.chart_count);
-                
-                // Возвращаем прозрачность
                 periodSelector.style.opacity = '1';
             })
             .catch(error => {

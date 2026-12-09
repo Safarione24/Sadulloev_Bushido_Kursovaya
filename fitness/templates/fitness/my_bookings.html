@@ -74,8 +74,8 @@
                         {% endif %}
                     </td>
                     <td>
-                        {% if booking.status in 'PENDING CONFIRMED' and booking.training.start_time > now %}
-                            <a href="{% url 'cancel_booking' booking.id %}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Точно отменить?')">Отменить</a>
+                        {% if booking.can_cancel %}
+                            <a href="{% url 'cancel_booking' booking.id %}" class="btn btn-sm btn-outline-danger ajax-action" data-url="{% url 'cancel_booking' booking.id %}">Отменить</a>
                         {% else %}
                             <span class="text-muted small">—</span>
                         {% endif %}

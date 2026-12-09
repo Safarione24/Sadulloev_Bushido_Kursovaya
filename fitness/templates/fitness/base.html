@@ -24,9 +24,11 @@
             min-height: 100vh;
         }
 
+        /* --- NAVBAR --- */
         .navbar-custom {
             background-color: var(--bushido-dark-blue);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
         }
 
         .navbar-brand {
@@ -49,6 +51,7 @@
             color: #fff !important;
         }
 
+        /* --- CARDS --- */
         .card-custom {
             border: none;
             border-radius: 16px;
@@ -63,6 +66,7 @@
             box-shadow: 0 12px 32px rgba(0, 43, 91, 0.15);
         }
 
+        /* --- BUTTONS --- */
         .btn-accent {
             background-color: var(--bushido-blue);
             color: #fff;
@@ -79,6 +83,7 @@
             transform: scale(1.02);
         }
 
+        /* --- FORMS --- */
         .form-control {
             border-radius: 8px;
             border: 1px solid #d1dbe6;
@@ -90,6 +95,7 @@
             box-shadow: 0 0 0 0.2rem rgba(0, 180, 216, 0.2);
         }
 
+        /* --- BADGES --- */
         .badge-status {
             padding: 6px 12px;
             border-radius: 20px;
@@ -113,7 +119,7 @@
             color: #004085;
         }
 
-        /* ЯРКИЕ УВЕДОМЛЕНИЯ */
+        /* --- ALERTS --- */
         .alert {
             border: none;
             border-left: 5px solid;
@@ -147,47 +153,21 @@
             border-left-color: #0dcaf0;
         }
 
-        footer {
-            margin-top: auto;
-            padding: 30px 0;
-            text-align: center;
-            color: #8898a8;
-            background: #fff;
-            border-top: 1px solid #e3ebf3;
-        }
-
-        /* Стили для пагинации */
-        .pagination .page-link {
-            border: 1px solid #e3ebf3;
-            margin: 0 2px;
-            transition: 0.2s;
-        }
-
-        .pagination .page-link:hover {
-            background-color: #f0f4f8;
-            border-color: var(--bushido-cyan);
-            transform: scale(1.05);
-        }
-
-        .pagination .active .page-link {
-            background-color: var(--bushido-dark-blue) !important;
-            border-color: var(--bushido-dark-blue) !important;
-            color: white !important;
-        }
-
-        /* Идеальная пагинация (Bootstrap 5) */
+        /* --- PAGINATION (единый блок) --- */
         .pagination .page-link {
             border-radius: 8px;
             margin: 0 3px;
             border: 1px solid #d1dbe6;
             color: #002B5B;
             font-weight: 600;
+            transition: 0.2s;
         }
 
         .pagination .page-link:hover {
             background-color: #e3f2fd;
             border-color: #00509E;
             color: #00509E;
+            transform: scale(1.05);
         }
 
         .pagination .page-item.active .page-link {
@@ -196,20 +176,22 @@
             color: #fff !important;
         }
 
-        .navbar-custom {
-            /* ... ваши старые стили ... */
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        /* --- FOOTER --- */
+        footer {
+            margin-top: auto;
+            padding: 30px 0;
+            text-align: center;
+            color: #8898a8;
+            background: #fff;
+            border-top: 1px solid #e3ebf3;
         }
     </style>
 </head>
 
 <body>
     <!-- НАВИГАЦИЯ -->
-    <!-- НАВИГАЦИЯ -->
-    <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-3"
-        style="background-color: var(--bushido-dark-blue); box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-3 navbar-custom">
         <div class="container">
-            <!-- Логотип -->
             <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'home' %}">
                 <div class="bg-white rounded-circle d-flex align-items-center justify-content-center"
                     style="width: 35px; height: 35px;">
@@ -224,7 +206,6 @@
             </button>
 
             <div class="collapse navbar-collapse" id="navbarNav">
-                <!-- Основное меню (слева от профиля) -->
                 <ul class="navbar-nav mx-auto mb-2 mb-lg-0 fw-medium">
                     <li class="nav-item">
                         <a class="nav-link px-3 text-light opacity-75" href="{% url 'home' %}">Расписание</a>
@@ -244,7 +225,6 @@
                     </li>
                 </ul>
 
-                <!-- Правая часть (Профиль / Вход) -->
                 <ul class="navbar-nav align-items-center gap-2">
                     {% if user.is_authenticated %}
 
@@ -266,7 +246,6 @@
                     </li>
                     {% endif %}
 
-                    <!-- Выпадающий список профиля -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 text-white" href="#"
                             id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -357,6 +336,93 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
 
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.ajax-action').forEach(element => {
+                element.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const url = this.getAttribute('href') || this.getAttribute('data-url');
+                    const originalText = this.innerHTML;
+                    const originalClass = this.className;
+
+                    this.innerHTML = '⏳...';
+                    this.classList.add('disabled');
+
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRFToken': csrftoken
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            this.innerHTML = '✅ Готово';
+                            this.classList.remove('disabled');
+                            this.classList.replace(originalClass.split(' ')[0], 'btn-success');
+                            showToast(data.message, 'success');
+                            if (data.redirect) {
+                                setTimeout(() => window.location.href = data.redirect, 1000);
+                            } else {
+                                setTimeout(() => window.location.reload(), 1500);
+                            }
+                        } else {
+                            this.innerHTML = originalText;
+                            this.classList.remove('disabled');
+                            showToast(data.message, 'danger');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Ошибка:', error);
+                        this.innerHTML = originalText;
+                        this.classList.remove('disabled');
+                        showToast('Ошибка сети.', 'danger');
+                    });
+                });
+            });
+        });
+
+        function showToast(message, type = 'info') {
+            const toastContainer = document.getElementById('toast-container') || createToastContainer();
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type} shadow-lg`;
+            toast.style.position = 'fixed';
+            toast.style.bottom = '20px';
+            toast.style.right = '20px';
+            toast.style.zIndex = '9999';
+            toast.style.minWidth = '300px';
+            toast.innerHTML = message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.5s';
+                setTimeout(() => toast.remove(), 500);
+            }, 3000);
+        }
+
+        function createToastContainer() {
+            const container = document.createElement('div');
+            container.id = 'toast-container';
+            document.body.appendChild(container);
+            return container;
+        }
+    </script>
+</body>
 </html>

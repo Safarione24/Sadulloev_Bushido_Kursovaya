@@ -5,17 +5,15 @@ from django.contrib import messages
 from django.utils import timezone
 from django.db.models import Sum, Q, Count
 from django.core.paginator import Paginator
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from datetime import timedelta, datetime, date
-from collections import defaultdict
-from decimal import Decimal
 import csv
 from .models import (
     Training, Booking, ClientProfile, Subscription, TrainerProfile,
     Tariff, Gym, GroupProgram, Payment, LeadRequest, Review, News
 )
 from .forms import CustomUserCreationForm
-from django.http import JsonResponse
+
 
 # --- ГЛАВНАЯ ---
 def home(request):
@@ -50,7 +48,6 @@ def home(request):
     if sport_type:
         trainings_list = trainings_list.filter(sport_type=sport_type)
 
-    # Пагинация по 8 тренировок
     paginator = Paginator(trainings_list, 8)
     trainings = paginator.get_page(request.GET.get('page'))
 
@@ -81,32 +78,33 @@ def register(request):
     return render(request, 'fitness/register.html', {'form': form})
 
 
-# --- ЗАПИСЬ НА ТРЕНИРОВКУ ---
+# --- AJAX: ЗАПИСЬ НА ТРЕНИРОВКУ ---
+# --- AJAX: ЗАПИСЬ НА ТРЕНИРОВКУ ---
 @login_required
 def book_training(request, training_id):
     training = get_object_or_404(Training, id=training_id)
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
+
+    def error(msg):
+        if is_ajax:
+            return JsonResponse({'success': False, 'message': msg})
+        messages.error(request, msg)
+        return redirect('home')
 
     if training.start_time < timezone.now():
-        messages.error(request, 'Нельзя записаться на прошедшую тренировку.')
-        return redirect('home')
+        return error('Нельзя записаться на прошедшую тренировку.')
     if training.is_cancelled:
-        messages.error(request, 'Эта тренировка отменена.')
-        return redirect('home')
+        return error('Эта тренировка отменена.')
 
-    try:
-        client = request.user.clientprofile
-    except ClientProfile.DoesNotExist:
-        messages.error(request, 'Вы не являетесь клиентом фитнес-центра.')
-        return redirect('home')
+    if not hasattr(request.user, 'clientprofile'):
+        return error('Вы не клиент фитнес-центра.')
+    client = request.user.clientprofile
 
     if Booking.objects.filter(client=client, training=training).exists():
-        messages.warning(request, 'Вы уже записаны на эту тренировку!')
-        return redirect('home')
+        return error('Вы уже записаны на эту тренировку!')
     if training.is_full():
-        messages.error(request, 'Мест нет!')
-        return redirect('home')
+        return error('Мест нет!')
 
-    # Проверка пересечения времени
     new_start = training.start_time
     new_end = training.end_time
     active_bookings = Booking.objects.filter(
@@ -115,18 +113,23 @@ def book_training(request, training_id):
 
     for b in active_bookings:
         if new_start < b.training.end_time and b.training.start_time < new_end:
-            messages.error(request, f'Вы уже записаны на тренировку «{b.training.title}» в это же время!')
-            return redirect('home')
+            return error(f'Вы уже записаны на тренировку «{b.training.title}» в это же время!')
 
     sub = client.get_active_subscription()
     if not sub:
-        messages.error(request, 'У вас нет активного абонемента с оставшимися занятиями.')
-        return redirect('home')
-    
-    # Проверка дневного тарифа
-    if sub.tariff and sub.tariff.time_restriction == 'до 16:00' and training.start_time.hour >= 16:
-        messages.error(request, f'Ваш тариф «{sub.tariff.name}» позволяет посещать тренировки только до 16:00.')
-        return redirect('home')
+        return error('У вас нет активного абонемента.')
+
+    # Проверка ограничения по времени тарифа (универсально: "до 16:00", "до 15:00" и т.п.)
+    if sub.tariff and sub.tariff.time_restriction:
+        import re
+        match = re.search(r'(\d{1,2}):(\d{2})', sub.tariff.time_restriction)
+        if match:
+            limit_hour = int(match.group(1))
+            limit_minute = int(match.group(2))
+            training_minutes = training.start_time.hour * 60 + training.start_time.minute
+            limit_minutes = limit_hour * 60 + limit_minute
+            if training_minutes >= limit_minutes:
+                return error(f'Ваш тариф «{sub.tariff.name}» позволяет посещать только {sub.tariff.time_restriction}.')
 
     sub.sessions_left -= 1
     if sub.sessions_left == 0:
@@ -134,17 +137,19 @@ def book_training(request, training_id):
     sub.save()
 
     Booking.objects.create(client=client, training=training, status='CONFIRMED')
+
+    if is_ajax:
+        return JsonResponse({'success': True, 'message': f'Вы записаны на {training.title}!'})
+
     messages.success(request, f'Вы записаны на {training.title}!')
     return redirect('home')
-
 
 # --- МОИ ЗАПИСИ ---
 @login_required
 def my_bookings(request):
-    try:
-        client = request.user.clientprofile
-    except ClientProfile.DoesNotExist:
+    if not hasattr(request.user, 'clientprofile'):
         return redirect('home')
+    client = request.user.clientprofile
 
     date_filter = request.GET.get('date_filter', 'all')
     bookings = Booking.objects.select_related('training__trainer__user').filter(client=client)
@@ -162,21 +167,23 @@ def my_bookings(request):
     })
 
 
-# --- ОТМЕНА ЗАПИСИ ---
+# --- AJAX: ОТМЕНА ЗАПИСИ ---
 @login_required
 def cancel_booking(request, booking_id):
     booking = get_object_or_404(Booking, id=booking_id)
-    try:
-        client = request.user.clientprofile
-    except ClientProfile.DoesNotExist:
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
+
+    if not hasattr(request.user, 'clientprofile'):
+        if is_ajax: return JsonResponse({'success': False, 'message': 'Ошибка профиля'})
         return redirect('home')
+    client = request.user.clientprofile
 
     if booking.client != client or booking.status not in ['PENDING', 'CONFIRMED']:
-        messages.error(request, 'Невозможно отменить эту запись.')
+        if is_ajax: return JsonResponse({'success': False, 'message': 'Невозможно отменить.'})
         return redirect('my_bookings')
 
     if booking.training.start_time - timezone.now() < timedelta(hours=2):
-        messages.error(request, 'Отмена невозможна: осталось менее 2 часов.')
+        if is_ajax: return JsonResponse({'success': False, 'message': 'Отмена невозможна: менее 2 часов.'})
         return redirect('my_bookings')
 
     sub = client.get_active_subscription()
@@ -187,28 +194,33 @@ def cancel_booking(request, booking_id):
 
     booking.status = 'CANCELLED'
     booking.save()
-    messages.success(request, 'Запись отменена, занятие возвращено.')
+
+    if is_ajax:
+        return JsonResponse({'success': True, 'message': 'Запись отменена, занятие возвращено.'})
+
+    messages.success(request, 'Запись отменена.')
     return redirect('my_bookings')
 
 
-# --- ОЦЕНКА ТРЕНИРОВКИ ---
+# --- AJAX: ОЦЕНКА ---
 @login_required
 def rate_training(request, booking_id, rating):
     booking = get_object_or_404(Booking, id=booking_id)
+    if not hasattr(request.user, 'clientprofile'):
+        return JsonResponse({'success': False, 'message': 'Ошибка профиля.'})
     if booking.client == request.user.clientprofile and booking.status == 'ATTENDED':
         booking.rating = int(rating)
         booking.save()
-        messages.success(request, 'Спасибо за оценку!')
-    return redirect('my_bookings')
+        return JsonResponse({'success': True, 'message': 'Спасибо за оценку!'})
+    return JsonResponse({'success': False, 'message': 'Ошибка.'})
 
 
 # --- КАБИНЕТ ТРЕНЕРА ---
 @login_required
 def trainer_dashboard(request):
-    try:
-        trainer = request.user.trainerprofile
-    except TrainerProfile.DoesNotExist:
+    if not hasattr(request.user, 'trainerprofile'):
         return redirect('home')
+    trainer = request.user.trainerprofile
 
     trainings = Training.objects.filter(
         trainer=trainer, start_time__gte=timezone.now(), is_cancelled=False
@@ -220,10 +232,9 @@ def trainer_dashboard(request):
 @login_required
 def training_details(request, training_id):
     training = get_object_or_404(Training, id=training_id)
-    try:
-        trainer = request.user.trainerprofile
-    except TrainerProfile.DoesNotExist:
+    if not hasattr(request.user, 'trainerprofile'):
         return redirect('home')
+    trainer = request.user.trainerprofile
 
     if training.trainer != trainer:
         return redirect('trainer_dashboard')
@@ -236,10 +247,9 @@ def training_details(request, training_id):
 @login_required
 def update_booking_status(request, booking_id, new_status):
     booking = get_object_or_404(Booking, id=booking_id)
-    try:
-        trainer = request.user.trainerprofile
-    except TrainerProfile.DoesNotExist:
+    if not hasattr(request.user, 'trainerprofile'):
         return redirect('home')
+    trainer = request.user.trainerprofile
 
     if booking.training.trainer == trainer and new_status in ['ATTENDED', 'MISSED']:
         booking.status = new_status
@@ -252,10 +262,9 @@ def update_booking_status(request, booking_id, new_status):
 @login_required
 def cancel_training(request, training_id):
     training = get_object_or_404(Training, id=training_id)
-    try:
-        trainer = request.user.trainerprofile
-    except TrainerProfile.DoesNotExist:
+    if not hasattr(request.user, 'trainerprofile'):
         return redirect('home')
+    trainer = request.user.trainerprofile
 
     if training.trainer != trainer or training.is_cancelled:
         return redirect('trainer_dashboard')
@@ -287,10 +296,9 @@ def cancel_training(request, training_id):
 # --- ПРОФИЛЬ ---
 @login_required
 def profile(request):
-    try:
-        client = request.user.clientprofile
-    except ClientProfile.DoesNotExist:
+    if not hasattr(request.user, 'clientprofile'):
         return redirect('home')
+    client = request.user.clientprofile
 
     if request.method == 'POST':
         client.phone = request.POST.get('phone', '')
@@ -316,7 +324,7 @@ def profile(request):
 def schedule_grid(request):
     selected_week_str = request.GET.get('week_start')
     today = timezone.now().date()
-    
+
     if selected_week_str:
         try:
             start_of_week = datetime.strptime(selected_week_str, '%Y-%m-%d').date()
@@ -326,13 +334,13 @@ def schedule_grid(request):
         start_of_week = today - timedelta(days=today.weekday())
 
     week_dates = [start_of_week + timedelta(days=i) for i in range(7)]
-    
+
     trainings = Training.objects.filter(
         start_time__date__gte=start_of_week,
         start_time__date__lte=start_of_week + timedelta(days=6),
         is_cancelled=False
     ).select_related('trainer__user').order_by('start_time')
-    
+
     time_slots = sorted(list(set([t.time_range for t in trainings])))
     grid = {}
     for time_slot in time_slots:
@@ -345,8 +353,7 @@ def schedule_grid(request):
     prev_week = (start_of_week - timedelta(days=7)).strftime('%Y-%m-%d')
     next_week = (start_of_week + timedelta(days=7)).strftime('%Y-%m-%d')
 
-    # Список недель для селекта
-    list_start = date(2026, 11, 1) 
+    list_start = date(2026, 11, 1)
     list_end = date(2027, 12, 31)
     weeks_list = []
     current = list_start - timedelta(days=list_start.weekday())
@@ -381,17 +388,17 @@ def export_schedule_csv(request):
     response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
     response['Content-Disposition'] = 'attachment; filename="schedule_export.csv"'
     writer = csv.writer(response, delimiter=';')
-    
+
     week_dates = [start_of_week + timedelta(days=i) for i in range(7)]
     headers = ['Время'] + [d.strftime('%d.%m (%a)') for d in week_dates]
     writer.writerow(headers)
-    
+
     trainings = Training.objects.filter(
         start_time__date__gte=start_of_week,
         start_time__date__lte=start_of_week + timedelta(days=6),
         is_cancelled=False
     )
-    
+
     time_slots = sorted(list(set([t.time_range for t in trainings])))
     for time_slot in time_slots:
         row = [time_slot]
@@ -406,9 +413,7 @@ def export_schedule_csv(request):
     return response
 
 
-# --- ДАШБОРД АДМИНА (График и пагинация) ---
-from django.http import JsonResponse
-
+# --- AJAX: ДАШБОРД АДМИНА ---
 @login_required
 def admin_dashboard(request):
     if not request.user.is_staff:
@@ -420,20 +425,16 @@ def admin_dashboard(request):
     payments = Payment.objects.filter(status='SUCCESS', payment_date__year=current_year)
     now = timezone.now()
 
-    # Фильтруем данные для графика в зависимости от периода
     if period == 'month':
-        # Только за текущий месяц
         payments_for_chart = payments.filter(payment_date__month=now.month)
-        labels = [now.strftime('%B')] # Название месяца
+        labels = [now.strftime('%B')]
     else:
-        # За весь год (12 месяцев)
         payments_for_chart = payments
         labels = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек']
 
     total_revenue = payments_for_chart.aggregate(Sum('amount'))['amount__sum'] or 0
     avg_check = total_revenue / payments_for_chart.count() if payments_for_chart.count() > 0 else 0
 
-    # Данные для графика
     revenue_by_month = [0] * len(labels)
     count_by_month = [0] * len(labels)
 
@@ -446,14 +447,12 @@ def admin_dashboard(request):
             revenue_by_month[month_idx] += float(p.amount)
             count_by_month[month_idx] += 1
 
-    # Аналитика тарифов (всегда за год для наглядности)
     tariff_stats = Subscription.objects.filter(
         start_date__year=current_year
     ).values('tariff__name').annotate(
         total_sales=Count('id'), total_revenue=Sum('price')
     ).order_by('-total_sales')
 
-    # Пагинация
     subs_list = Subscription.objects.filter(start_date__year=current_year).order_by('-start_date')
     paginator_subs = Paginator(subs_list, 8)
     recent_subs = paginator_subs.get_page(request.GET.get('page_subs'))
@@ -472,173 +471,28 @@ def admin_dashboard(request):
         'active_subs': Subscription.objects.filter(is_active=True, end_date__gte=timezone.now().date()).count(),
     }
 
-    context = {
-        'stats': stats, 
-        'recent_bookings': recent_bookings,
-        'cancelled_trainings': cancelled_trainings,
-        'recent_subs': recent_subs, 
-        'current_year': current_year,
-        'period': period,
-        'total_revenue': total_revenue,
-        'avg_check': avg_check,
-        'tariff_stats': tariff_stats,
-        'chart_labels': labels,
-        'chart_revenue': revenue_by_month,
-        'chart_count': count_by_month,
-    }
-
-    # Если это AJAX-запрос, возвращаем только JSON для обновления куска страницы
     if request.headers.get('x-requested-with') == 'XMLHttpRequest':
         return JsonResponse({
-            'total_revenue': total_revenue,
-            'avg_check': avg_check,
+            'total_revenue': float(total_revenue),
+            'avg_check': float(avg_check),
             'payments_count': payments_for_chart.count(),
             'chart_labels': labels,
             'chart_revenue': revenue_by_month,
             'chart_count': count_by_month,
         })
 
-    return render(request, 'fitness/admin_dashboard.html', context)
-    if not request.user.is_staff:
-        return redirect('home')
-
-    # Фильтр по периоду
-    period = request.GET.get('period', 'year') # По умолчанию за год
-    current_year = int(request.GET.get('year', 2026))
-
-    payments = Payment.objects.filter(status='SUCCESS', payment_date__year=current_year)
-
-    # Если выбран "Этот месяц", берем только текущий месяц
-    if period == 'month':
-        now = timezone.now()
-        payments = payments.filter(payment_date__month=now.month)
-
-    total_revenue = payments.aggregate(Sum('amount'))['amount__sum'] or 0
-
-    # Данные для графика (по месяцам)
-    months_names = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек']
-    revenue_by_month = [0] * 12
-    count_by_month = [0] * 12
-    
-    # Для графика всегда собираем за год, чтобы видеть динамику
-    all_year_payments = Payment.objects.filter(status='SUCCESS', payment_date__year=current_year)
-    for p in all_year_payments:
-        month_idx = p.payment_date.month - 1
-        revenue_by_month[month_idx] += float(p.amount)
-        count_by_month[month_idx] += 1
-
-    # Аналитика по тарифам
-    tariff_stats = Subscription.objects.filter(
-        start_date__year=current_year
-    ).values('tariff__name').annotate(
-        total_sales=Count('id'),
-        total_revenue=Sum('price')
-    ).order_by('-total_sales')
-
-    # Средний чек
-    avg_check = total_revenue / payments.count() if payments.count() > 0 else 0
-
-    # ПАГИНАЦИЯ ТАБЛИЦ (передаем независимые страницы)
-    subs_list = Subscription.objects.filter(start_date__year=current_year).order_by('-start_date')
-    paginator_subs = Paginator(subs_list, 8)
-    recent_subs = paginator_subs.get_page(request.GET.get('page_subs'))
-
-    bookings_list = Booking.objects.select_related('client__user', 'training').all().order_by('-created_at')
-    paginator_bookings = Paginator(bookings_list, 5)
-    recent_bookings = paginator_bookings.get_page(request.GET.get('page_bookings'))
-
-    cancelled_list = Training.objects.filter(is_cancelled=True).order_by('-start_time')
-    paginator_cancelled = Paginator(cancelled_list, 5)
-    cancelled_trainings = paginator_cancelled.get_page(request.GET.get('page_cancelled'))
-
-    stats = {
-        'clients': ClientProfile.objects.count(), 
-        'trainers': TrainerProfile.objects.count(),
-        'trainings': Training.objects.filter(start_time__gte=timezone.now(), is_cancelled=False).count(),
-        'active_subs': Subscription.objects.filter(is_active=True, end_date__gte=timezone.now().date()).count(),
-    }
-
     return render(request, 'fitness/admin_dashboard.html', {
-        'stats': stats, 
+        'stats': stats,
         'recent_bookings': recent_bookings,
         'cancelled_trainings': cancelled_trainings,
-        'recent_subs': recent_subs, 
+        'recent_subs': recent_subs,
         'current_year': current_year,
         'period': period,
         'total_revenue': total_revenue,
         'avg_check': avg_check,
+        'payments_count': payments_for_chart.count(),
         'tariff_stats': tariff_stats,
-        'chart_labels': months_names,
-        'chart_revenue': revenue_by_month,
-        'chart_count': count_by_month,
-    })
-    if not request.user.is_staff:
-        return redirect('home')
-
-    current_year = int(request.GET.get('year', 2026))
-
-    # Фильтруем платежи за выбранный год (только успешные)
-    payments = Payment.objects.filter(
-        status='SUCCESS', 
-        payment_date__year=current_year
-    ).select_related('subscription__tariff')
-
-    # 1. Общая выручка
-    total_revenue = payments.aggregate(Sum('amount'))['amount__sum'] or 0
-
-    # 2. Данные для графика по месяцам
-    months_names = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек']
-    
-    revenue_by_month = [0] * 12
-    count_by_month = [0] * 12
-    
-    for p in payments:
-        month_idx = p.payment_date.month - 1
-        revenue_by_month[month_idx] += float(p.amount)
-        count_by_month[month_idx] += 1
-
-    # 3. Аналитика по тарифам
-    tariff_stats = Subscription.objects.filter(
-        start_date__year=current_year
-    ).values('tariff__name').annotate(
-        total_sales=Count('id'),
-        total_revenue=Sum('price')
-    ).order_by('-total_sales')
-
-    # 4. Средний чек
-    avg_check = total_revenue / payments.count() if payments.count() > 0 else 0
-
-    # ПАГИНАЦИЯ ПОКУПОК
-    subs_list = Subscription.objects.filter(start_date__year=current_year).order_by('-start_date')
-    paginator_subs = Paginator(subs_list, 8)
-    recent_subs = paginator_subs.get_page(request.GET.get('page_subs'))
-
-    # ПАГИНАЦИЯ ЗАПИСЕЙ
-    bookings_list = Booking.objects.select_related('client__user', 'training').all().order_by('-created_at')
-    paginator_bookings = Paginator(bookings_list, 5)
-    recent_bookings = paginator_bookings.get_page(request.GET.get('page_bookings'))
-
-    # ПАГИНАЦИЯ ОТМЕН
-    cancelled_list = Training.objects.filter(is_cancelled=True).order_by('-start_time')
-    paginator_cancelled = Paginator(cancelled_list, 5)
-    cancelled_trainings = paginator_cancelled.get_page(request.GET.get('page_cancelled'))
-
-    stats = {
-        'clients': ClientProfile.objects.count(), 'trainers': TrainerProfile.objects.count(),
-        'trainings': Training.objects.filter(start_time__gte=timezone.now(), is_cancelled=False).count(),
-        'active_subs': Subscription.objects.filter(is_active=True, end_date__gte=timezone.now().date()).count(),
-    }
-
-    return render(request, 'fitness/admin_dashboard.html', {
-        'stats': stats, 
-        'recent_bookings': recent_bookings,
-        'cancelled_trainings': cancelled_trainings,
-        'recent_subs': recent_subs, 
-        'current_year': current_year,
-        'total_revenue': total_revenue,
-        'avg_check': avg_check,
-        'tariff_stats': tariff_stats,
-        'chart_labels': months_names,
+        'chart_labels': labels,
         'chart_revenue': revenue_by_month,
         'chart_count': count_by_month,
     })
@@ -662,15 +516,17 @@ def export_sales_csv(request):
     return response
 
 
-# --- ПОКУПКА АБОНЕМЕНТА ---
+# --- AJAX: ПОКУПКА АБОНЕМЕНТА ---
 @login_required
 def buy_subscription(request):
-    try:
-        client = request.user.clientprofile
-    except ClientProfile.DoesNotExist:
+    if not hasattr(request.user, 'clientprofile'):
         return redirect('home')
+    client = request.user.clientprofile
+
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
 
     if client.has_active_subscription():
+        if is_ajax: return JsonResponse({'success': False, 'message': 'У вас уже есть активный абонемент.'})
         messages.warning(request, 'У вас уже есть активный абонемент.')
         return redirect('my_bookings')
 
@@ -678,8 +534,9 @@ def buy_subscription(request):
     if request.method == 'POST':
         tariff_id = request.POST.get('tariff_id')
         if not tariff_id:
-            messages.error(request, 'Выберите тариф.')
+            if is_ajax: return JsonResponse({'success': False, 'message': 'Выберите тариф.'})
             return redirect('buy_subscription')
+
         tariff = get_object_or_404(Tariff, id=tariff_id)
         sub = Subscription.objects.create(
             client=client, tariff=tariff, start_date=timezone.now().date(),
@@ -688,6 +545,10 @@ def buy_subscription(request):
             is_active=True, price=tariff.price
         )
         Payment.objects.create(client=client, subscription=sub, amount=tariff.price, method='CARD', purpose='SUBSCRIPTION', status='SUCCESS')
+
+        if is_ajax:
+            return JsonResponse({'success': True, 'message': f'Абонемент куплен!', 'redirect': '/'})
+
         messages.success(request, f'Абонемент «{tariff.name}» приобретен!')
         return redirect('home')
 
@@ -697,22 +558,21 @@ def buy_subscription(request):
 # --- ОТМЕНА И ЗАМОРОЗКА ---
 @login_required
 def cancel_subscription(request):
-    try:
-        sub = request.user.clientprofile.get_active_subscription()
-    except:
+    if not hasattr(request.user, 'clientprofile'):
         return redirect('my_bookings')
+    sub = request.user.clientprofile.get_active_subscription()
     if sub:
         sub.is_active = False
         sub.save()
         messages.success(request, 'Абонемент отменен.')
     return redirect('my_bookings')
 
+
 @login_required
 def freeze_subscription(request):
-    try:
-        sub = request.user.clientprofile.get_active_subscription()
-    except:
+    if not hasattr(request.user, 'clientprofile'):
         return redirect('my_bookings')
+    sub = request.user.clientprofile.get_active_subscription()
     if not sub:
         messages.error(request, 'Нет активного абонемента.')
         return redirect('my_bookings')
@@ -730,27 +590,30 @@ def freeze_subscription(request):
 def public_tariffs(request):
     return render(request, 'fitness/public_tariffs.html', {'tariffs': Tariff.objects.all()})
 
+
 def trainer_catalog(request):
     query = request.GET.get('q', '')
     trainers_list = TrainerProfile.objects.select_related('user').all()
     if query:
         trainers_list = trainers_list.filter(
-            Q(user__first_name__icontains=query) | 
-            Q(user__last_name__icontains=query) | 
-            Q(specialization__icontains=query)
+            Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query) | Q(specialization__icontains=query)
         )
-    paginator = Paginator(trainers_list, 6) # По 6 тренеров на страницу
+    paginator = Paginator(trainers_list, 6)
     trainers = paginator.get_page(request.GET.get('page'))
     return render(request, 'fitness/trainer_catalog.html', {'trainers': trainers, 'query': query})
 
+
 def news_list(request):
     news_list = News.objects.all().order_by('-published_at')
-    paginator = Paginator(news_list, 6) # По 6 новостей
+    paginator = Paginator(news_list, 6)
     news = paginator.get_page(request.GET.get('page'))
     return render(request, 'fitness/news_list.html', {'news': news})
 
+
 def news_detail(request, news_id):
-    return render(request, 'fitness/news_detail.html', {'news': get_object_or_404(News, id=news_id)})
+    news_item = get_object_or_404(News, id=news_id)
+    return render(request, 'fitness/news_detail.html', {'news_item': news_item})
+
 
 def public_reviews(request):
     reviews = Review.objects.filter(is_published=True).order_by('-created_at')
@@ -763,18 +626,17 @@ def public_reviews(request):
         rating, text = request.POST.get('rating'), request.POST.get('text')
         if rating and text:
             Review.objects.create(client=request.user.clientprofile, rating=int(rating), text=text, is_published=False)
-            messages.success(request, 'Спасибо за отзыв! Он появится после проверки.')
+            messages.success(request, 'Спасибо за отзыв!')
             return redirect('public_reviews')
-
     return render(request, 'fitness/public_reviews.html', {'reviews': reviews, 'can_review': can_review})
+
 
 def create_lead(request):
     if request.method == 'POST':
         name, phone, req_type = request.POST.get('name'), request.POST.get('phone'), request.POST.get('type')
         if name and phone:
             LeadRequest.objects.create(name=name, phone=phone, request_type=req_type)
-            messages.success(request, 'Заявка отправлена! Мы скоро свяжемся с вами.')
+            messages.success(request, 'Заявка отправлена!')
             return redirect('home')
-        else:
-            messages.error(request, 'Пожалуйста, заполните все поля.')
+        messages.error(request, 'Заполните поля.')
     return render(request, 'fitness/create_lead.html')
