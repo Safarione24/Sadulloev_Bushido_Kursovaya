@@ -46,40 +46,181 @@
   </div>
 </div>
 
-<!-- ФИНАНСЫ И ГРАФИК -->
+<!-- ФИНАНСЫ, ВЫБОР МЕСЯЦА И АНАЛИЗ -->
 <div class="card card-custom p-4 mb-4">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
-            <h4 class="fw-bold mb-0">📈 График продаж</h4>
-            <p class="text-muted small mb-0">Динамика выручки за {{ current_year }} год</p>
+            <h4 class="fw-bold mb-0">📈 Аналитика продаж</h4>
+            <p class="text-muted small mb-0">
+                {{ analysis.period_label }} · {% if selected_month %}по дням{% else %}по месяцам{% endif %}
+            </p>
         </div>
-
-        <select id="periodSelector" name="period" class="form-select form-select-sm fw-bold" style="width: auto;">
-            <option value="month" {% if period == 'month' %}selected{% endif %}>Доход за этот месяц</option>
-            <option value="year" {% if period == 'year' %}selected{% endif %}>Доход за весь год</option>
-        </select>
+        <form method="get" class="d-flex align-items-center gap-2 flex-wrap">
+            <input type="number" name="year" value="{{ current_year }}" min="2000" max="2100" step="1"
+                   class="form-control form-control-sm fw-bold" style="width: 100px;" aria-label="Год">
+            <select name="month" class="form-select form-select-sm fw-bold" style="width: 150px;" aria-label="Месяц">
+                <option value="">Весь год</option>
+                {% for month_number, month_name in month_options %}
+                <option value="{{ month_number }}" {% if selected_month == month_number %}selected{% endif %}>{{ month_name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-dark btn-sm rounded-pill px-3">Показать</button>
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill">Сбросить</a>
+        </form>
     </div>
 
-    <div class="row align-items-center mb-4">
-        <div class="col-md-6">
-            <div class="p-4 rounded-4" style="background: linear-gradient(135deg, #002B5B 0%, #00509E 100%); color: white;">
-                <div class="text-uppercase small fw-bold opacity-75 mb-1" id="revenueLabel">
-                    {% if period == 'month' %}Выручка за месяц{% else %}Общая выручка за год{% endif %}
-                </div>
-                <div class="display-4 fw-bold" id="totalRevenueValue">{{ total_revenue|floatformat:0 }} ₽</div>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="p-4 rounded-4 h-100" style="background: linear-gradient(135deg, #002B5B 0%, #00509E 100%); color: white;">
+                <div class="text-uppercase small fw-bold opacity-75 mb-1">Выручка</div>
+                <div class="display-5 fw-bold">{{ total_revenue|floatformat:0 }} ₽</div>
+                <div class="small opacity-75 mt-1">{{ analysis.period_label }}</div>
             </div>
         </div>
-        <div class="col-md-6 mt-3 mt-md-0">
-            <div class="p-4 rounded-4 bg-light border">
+        <div class="col-md-4">
+            <div class="p-4 rounded-4 h-100 bg-light border">
                 <div class="text-uppercase small fw-bold text-muted mb-1">Средний чек</div>
-                <div class="display-6 fw-bold text-dark" id="avgCheckValue">{{ avg_check|floatformat:0 }} ₽</div>
-                <div class="small text-muted mt-1">На основе <span id="paymentsCount">{{ payments_count }}</span> продаж</div>
+                <div class="display-6 fw-bold text-dark">{{ avg_check|floatformat:0 }} ₽</div>
+                <div class="small text-muted mt-1">Продаж: {{ payments_count }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-4 rounded-4 h-100 border" style="background: #f4f9ff;">
+                <div class="text-uppercase small fw-bold text-muted mb-1">Динамика выручки</div>
+                {% if analysis.growth is None %}
+                    <div class="display-6 fw-bold text-muted">—</div>
+                    <div class="small text-muted mt-1">к {{ analysis.prev_label }}: продаж не было</div>
+                {% elif analysis.growth >= 0 %}
+                    <div class="display-6 fw-bold text-success">▲ {{ analysis.growth }}%</div>
+                    <div class="small text-muted mt-1">к {{ analysis.prev_label }} — {{ analysis.prev_revenue|floatformat:0 }} ₽</div>
+                {% else %}
+                    <div class="display-6 fw-bold text-danger">▼ {{ analysis.growth }}%</div>
+                    <div class="small text-muted mt-1">к {{ analysis.prev_label }} — {{ analysis.prev_revenue|floatformat:0 }} ₽</div>
+                {% endif %}
             </div>
         </div>
     </div>
+
+    {% if analysis.best_month != '—' %}
+    <div class="alert alert-info py-2 px-3 small mb-4">
+        🏆 Лучший месяц {{ current_year }} года — <b>{{ analysis.best_month }}</b> ({{ analysis.best_revenue|floatformat:0 }} ₽).
+        Выберите другой месяц, чтобы сравнить динамику.
+    </div>
+    {% endif %}
 
     <div style="height: 300px;">
         <canvas id="salesChart"></canvas>
+    </div>
+</div>
+
+<!-- ПОСЕЩАЕМОСТЬ, ЗАГРУЗКА, ТОПЫ И СИГНАЛЫ -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card card-custom p-4 h-100">
+            <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-3">
+                <h5 class="fw-bold mb-0">✅ Посещаемость и потери</h5>
+                <span class="text-muted small">{{ analysis.period_label }} · записей: <b>{{ bookings_total }}</b></span>
+            </div>
+            <div class="row g-2">
+                {% for item in attendance %}
+                <div class="col-4">
+                    <div class="p-3 rounded-4 bg-light border h-100 text-center">
+                        <div class="fs-4 fw-bold text-{{ item.tone }}">{{ item.count }}</div>
+                        <div class="small text-muted">{{ item.label }}</div>
+                        <div class="progress mt-2" style="height: 6px;">
+                            <div class="progress-bar bg-{{ item.tone }}" style="width: {{ item.percent|default:0 }}%;"></div>
+                        </div>
+                        <div class="small text-muted mt-1">{% if bookings_total %}{{ item.percent }}%{% else %}—{% endif %}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="text-muted small mb-0 mt-3">
+                Доли считаются от всех записей на тренировки периода (включая ожидающие подтверждения).
+            </p>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="fw-bold mb-1">🏟️ Загрузка тренировок</h5>
+            <p class="text-muted small mb-3">Средняя заполненность зала за период</p>
+            {% if load.avg_percent is None %}
+                <div class="display-6 fw-bold text-muted">—</div>
+                <div class="small text-muted">В периоде нет тренировок с вместимостью</div>
+            {% else %}
+                <div class="display-6 fw-bold text-dark">{{ load.avg_percent }}%</div>
+                <div class="progress mt-3" style="height: 10px;">
+                    <div class="progress-bar" style="width: {{ load.avg_percent }}%; background: linear-gradient(135deg, #002B5B 0%, #00509E 100%);"></div>
+                </div>
+                <div class="small text-muted mt-2">Заполнено {{ load.occupied }} из {{ load.capacity }} мест</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="fw-bold mb-3">🥊 Топ-5 направлений</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>#</th><th>Направление</th><th class="text-end">Записей</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for direction in top_directions %}
+                        <tr>
+                            <td class="text-muted">{{ forloop.counter }}</td>
+                            <td class="fw-semibold">{{ direction.name }}</td>
+                            <td class="text-end"><span class="badge bg-primary rounded-pill">{{ direction.total }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-center text-muted py-4">Нет данных за период</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="fw-bold mb-3">🏋️ Топ-5 тренеров</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>#</th><th>Тренер</th><th class="text-end">Записей</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for trainer in top_trainers %}
+                        <tr>
+                            <td class="text-muted">{{ forloop.counter }}</td>
+                            <td class="fw-semibold">{{ trainer.name }}</td>
+                            <td class="text-end"><span class="badge bg-primary rounded-pill">{{ trainer.total }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-center text-muted py-4">Нет данных за период</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-custom p-4 mb-4">
+    <h5 class="fw-bold mb-3">🚨 Операционные сигналы</h5>
+    <div class="row g-2">
+        {% for alert in operational %}
+        <div class="col-md-4">
+            <div class="p-3 rounded-4 bg-light border h-100">
+                <div class="fs-4 fw-bold {% if alert.value %}text-{{ alert.tone }}{% else %}text-muted{% endif %}">{{ alert.value }}</div>
+                <div class="small fw-semibold">{{ alert.label }}</div>
+                <div class="text-muted small">{{ alert.hint }}</div>
+            </div>
+        </div>
+        {% endfor %}
     </div>
 </div>
 
@@ -137,25 +278,7 @@
     </table>
   </div>
 
-  {% if recent_subs.has_other_pages %}
-  <nav class="mt-4">
-    <ul class="pagination justify-content-center">
-      {% if recent_subs.has_previous %}
-        <li class="page-item"><a class="page-link" href="?page_subs={{ recent_subs.previous_page_number }}&period={{ period }}&year={{ current_year }}">&laquo;</a></li>
-      {% endif %}
-      {% for num in recent_subs.paginator.page_range %}
-          {% if recent_subs.number == num %}
-              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-          {% elif num > recent_subs.number|add:'-4' and num < recent_subs.number|add:'4' %}
-              <li class="page-item"><a class="page-link" href="?page_subs={{ num }}&period={{ period }}&year={{ current_year }}">{{ num }}</a></li>
-          {% endif %}
-      {% endfor %}
-      {% if recent_subs.has_next %}
-        <li class="page-item"><a class="page-link" href="?page_subs={{ recent_subs.next_page_number }}&period={{ period }}&year={{ current_year }}">&raquo;</a></li>
-      {% endif %}
-    </ul>
-  </nav>
-  {% endif %}
+  {% include 'fitness/_pagination.html' with page_obj=recent_subs page_param='page_subs' %}
 </div>
 
 <!-- ЗАПИСИ И ОТМЕНЫ -->
@@ -177,19 +300,7 @@
                     </tbody>
                 </table>
             </div>
-            {% if recent_bookings.has_other_pages %}
-            <nav class="mt-3">
-                <ul class="pagination pagination-sm justify-content-center mb-0">
-                    {% if recent_bookings.has_previous %}
-                        <li class="page-item"><a class="page-link" href="?page_bookings={{ recent_bookings.previous_page_number }}&period={{ period }}&year={{ current_year }}">&laquo;</a></li>
-                    {% endif %}
-                    <li class="page-item active"><span class="page-link">{{ recent_bookings.number }}</span></li>
-                    {% if recent_bookings.has_next %}
-                        <li class="page-item"><a class="page-link" href="?page_bookings={{ recent_bookings.next_page_number }}&period={{ period }}&year={{ current_year }}">&raquo;</a></li>
-                    {% endif %}
-                </ul>
-            </nav>
-            {% endif %}
+            {% include 'fitness/_pagination.html' with page_obj=recent_bookings page_param='page_bookings' %}
         </div>
     </div>
 
@@ -210,19 +321,7 @@
                     </tbody>
                 </table>
             </div>
-            {% if cancelled_trainings.has_other_pages %}
-            <nav class="mt-3">
-                <ul class="pagination pagination-sm justify-content-center mb-0">
-                    {% if cancelled_trainings.has_previous %}
-                        <li class="page-item"><a class="page-link" href="?page_cancelled={{ cancelled_trainings.previous_page_number }}&period={{ period }}&year={{ current_year }}">&laquo;</a></li>
-                    {% endif %}
-                    <li class="page-item active"><span class="page-link">{{ cancelled_trainings.number }}</span></li>
-                    {% if cancelled_trainings.has_next %}
-                        <li class="page-item"><a class="page-link" href="?page_cancelled={{ cancelled_trainings.next_page_number }}&period={{ period }}&year={{ current_year }}">&raquo;</a></li>
-                    {% endif %}
-                </ul>
-            </nav>
-            {% endif %}
+            {% include 'fitness/_pagination.html' with page_obj=cancelled_trainings page_param='page_cancelled' %}
         </div>
     </div>
 </div>
@@ -231,7 +330,11 @@
 
 <script>
     let salesChart = null;
-    const dashboardUrl = "{% url 'admin_dashboard' %}";
+    const chartData = {
+        labels: {{ chart_labels|safe }},
+        revenue: {{ chart_revenue|safe }},
+        count: {{ chart_count|safe }}
+    };
 
     function renderChart(labels, revenueData, countData) {
         const canvas = document.getElementById('salesChart');
@@ -287,46 +390,12 @@
         });
     }
 
-    document.addEventListener("DOMContentLoaded", function() {
-        const initialLabels = {{ chart_labels|safe }};
-        const initialRevenue = {{ chart_revenue|safe }};
-        const initialCount = {{ chart_count|safe }};
-        renderChart(initialLabels, initialRevenue, initialCount);
-    });
-
-    const periodSelector = document.getElementById('periodSelector');
-    if (periodSelector) {
-        periodSelector.addEventListener('change', function() {
-            const period = this.value;
-            const year = "{{ current_year }}";
-            this.style.opacity = '0.5';
-
-            fetch(`${dashboardUrl}?period=${period}&year=${year}`, {
-                method: 'GET',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json'
-                }
-            })
-            .then(response => {
-                if (!response.ok) throw new Error('Ошибка сети');
-                return response.json();
-            })
-            .then(data => {
-                document.getElementById('revenueLabel').innerText = period === 'month' ? 'Выручка за месяц' : 'Общая выручка за год';
-                document.getElementById('totalRevenueValue').innerText = data.total_revenue.toLocaleString('ru-RU') + ' ₽';
-                document.getElementById('avgCheckValue').innerText = data.avg_check.toLocaleString('ru-RU') + ' ₽';
-                document.getElementById('paymentsCount').innerText = data.payments_count;
-                renderChart(data.chart_labels, data.chart_revenue, data.chart_count);
-                periodSelector.style.opacity = '1';
-            })
-            .catch(error => {
-                console.error('Ошибка AJAX:', error);
-                periodSelector.style.opacity = '1';
-                alert('Не удалось загрузить данные. Проверьте консоль (F12).');
-            });
-        });
+    function renderDashboardChart() {
+        renderChart(chartData.labels, chartData.revenue, chartData.count);
     }
+
+    document.addEventListener("DOMContentLoaded", renderDashboardChart);
+    document.addEventListener("ajax:page", renderDashboardChart);
 </script>
 
 {% endblock %}

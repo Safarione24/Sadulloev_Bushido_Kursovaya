@@ -105,36 +105,6 @@
 </div>
 
 <!-- ПАГИНАЦИЯ -->
-{% if trainings.has_other_pages %}
-<nav aria-label="Page navigation" class="mt-5">
-    <ul class="pagination justify-content-center">
-        {% if trainings.has_previous %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ trainings.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_trainer %}&trainer={{ selected_trainer }}{% endif %}{% if selected_sport %}&sport={{ selected_sport }}{% endif %}{% if selected_date %}&date={{ selected_date }}{% endif %}{% if specific_date %}&specific_date={{ specific_date }}{% endif %}">&laquo;</a>
-            </li>
-        {% else %}
-            <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
-        {% endif %}
-
-        {% for num in trainings.paginator.page_range %}
-            {% if trainings.number == num %}
-                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-            {% elif num > trainings.number|add:'-4' and num < trainings.number|add:'4' %}
-                <li class="page-item">
-                    <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}{% if selected_trainer %}&trainer={{ selected_trainer }}{% endif %}{% if selected_sport %}&sport={{ selected_sport }}{% endif %}{% if selected_date %}&date={{ selected_date }}{% endif %}{% if specific_date %}&specific_date={{ specific_date }}{% endif %}">{{ num }}</a>
-                </li>
-            {% endif %}
-        {% endfor %}
-
-        {% if trainings.has_next %}
-            <li class="page-item">
-                <a class="page-link" href="?page={{ trainings.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_trainer %}&trainer={{ selected_trainer }}{% endif %}{% if selected_sport %}&sport={{ selected_sport }}{% endif %}{% if selected_date %}&date={{ selected_date }}{% endif %}{% if specific_date %}&specific_date={{ specific_date }}{% endif %}">&raquo;</a>
-            </li>
-        {% else %}
-            <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
-        {% endif %}
-    </ul>
-</nav>
-{% endif %}
+{% include 'fitness/_pagination.html' with page_obj=trainings %}
 
 {% endblock %}

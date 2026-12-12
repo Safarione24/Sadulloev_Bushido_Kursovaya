@@ -9,9 +9,21 @@ from fitness.models import (
 )
 
 
+def _sport_type(program_name):
+    """Вид спорта по названию программы (поле sport_type у Training)."""
+    if 'Йога' in program_name:
+        return 'yoga'
+    if 'Стретчинг' in program_name:
+        return 'stretching'
+    if 'Бокс' in program_name:
+        return 'boxing'
+    if 'Каратэ' in program_name or 'Айкидо' in program_name:
+        return 'functional'
+    return 'crossfit'
+
+
 class Command(BaseCommand):
     help = 'Генерация данных под реальный прайс-лист клуба'
-
     def add_arguments(self, parser):
         parser.add_argument('--reset', action='store_true', help='Удалить старые данные')
 
@@ -122,9 +134,12 @@ class Command(BaseCommand):
             profile, _ = ClientProfile.objects.get_or_create(user=user, defaults={'phone': f'+7999000{i:03d}'})
             clients.append(profile)
 
-        # Продажи на 3 месяца
-        for month_offset, month_num in enumerate([12, 1, 2]):
-            year = 2026 if month_num == 12 else 2027
+        # Продажи за 3 месяца: прошлый, текущий и следующий
+        today = timezone.now().date()
+        for offset in (-1, 0, 1):
+            month_index = today.year * 12 + today.month - 1 + offset
+            year, month_num = divmod(month_index, 12)
+            month_num += 1
             sales_count = random.randint(30, 40) 
             
             for _ in range(sales_count):
@@ -153,8 +168,8 @@ class Command(BaseCommand):
                 )
 
     def _create_schedule(self, trainers):
-        start_date = date(2026, 12, 1)
-        end_date = date(2027, 2, 28)
+        start_date = timezone.now().date()
+        end_date = start_date + timedelta(days=90)
         
         trainings = []
         current_date = start_date
@@ -181,6 +196,7 @@ class Command(BaseCommand):
 
                 tr = Training.objects.create(
                     title=program.name, program=program, gym=gym, trainer=trainer,
+                    sport_type=_sport_type(program.name),
                     start_time=start_time, end_time=end_time, capacity=gym.capacity, price=400
                 )
                 trainings.append(tr)
@@ -208,6 +224,11 @@ class Command(BaseCommand):
 
     def _create_news_and_reviews(self):
         News.objects.create(title='Открытие нового зала!', text='Теперь у нас еще больше места.')
+        reviews = [
+            (5, 'Отличный клуб: тренеры внимательные, залы чистые, расписание удобное.'),
+            (4, 'Хорошая база и адекватные цены, но вечером в тренажерном зале бывает тесно.'),
+            (3, 'В целом нормально, хотелось бы больше групповых программ по утрам.'),
+        ]
         clients = list(ClientProfile.objects.all())
-        for i in range(min(5, len(clients))):
-            Review.objects.create(client=clients[i], rating=5, text='Отличный клуб, рекомендую!', is_published=True)
+        for client, (rating, text) in zip(clients, reviews):
+            Review.objects.create(client=client, rating=rating, text=text, is_published=True)

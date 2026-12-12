@@ -59,7 +59,7 @@
                     <td class="fw-bold bg-light" style="white-space: nowrap;">{{ time_slot }}</td>
                     
                     <!-- ТЕПЕРЬ ЦИКЛ ИДЕТ ПО 7 ДНЯМ -->
-                    {% for day_idx, training in days.items %}
+                    {% for training in days %}
                         <td class="p-1" style="height: 90px; vertical-align: top; width: 13%;">
                             {% if training %}
                                 <div class="h-100 p-2 rounded" style="background-color: #e3f2fd; border-left: 4px solid #00509E; text-align: left;">

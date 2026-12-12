@@ -6,6 +6,13 @@
     <p class="text-muted fs-5">Фитнес-центр «Бушидо» | г. Альметьевск</p>
 </div>
 
+<div class="d-flex flex-wrap gap-2 justify-content-center mb-4">
+    <a href="?type=" class="btn btn-sm {% if not tariff_type %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Все</a>
+    <a href="?type=day" class="btn btn-sm {% if tariff_type == 'day' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Дневные</a>
+    <a href="?type=full" class="btn btn-sm {% if tariff_type == 'full' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Полные</a>
+    <a href="?type=single" class="btn btn-sm {% if tariff_type == 'single' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Разовые</a>
+</div>
+
 <div class="row g-4 justify-content-center">
     {% for tariff in tariffs %}
     <div class="col-md-6 col-lg-4">
@@ -37,6 +44,10 @@
                 <a href="{% url 'login' %}" class="btn btn-outline-dark w-100 rounded-pill py-2 mt-auto">Войти для покупки</a>
             {% endif %}
         </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5">
+        <h5 class="text-muted">Тарифов с таким фильтром нет.</h5>
     </div>
     {% endfor %}
 </div>

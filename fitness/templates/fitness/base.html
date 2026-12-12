@@ -185,6 +185,16 @@
             background: #fff;
             border-top: 1px solid #e3ebf3;
         }
+
+        /* --- AJAX-ПАГИНАЦИЯ --- */
+        [data-ajax-region] {
+            transition: opacity 0.15s ease;
+        }
+
+        [data-ajax-region].ajax-loading {
+            opacity: 0.45;
+            pointer-events: none;
+        }
     </style>
 </head>
 
@@ -222,6 +232,12 @@
                     </li>
                     <li class="nav-item">
                         <a class="nav-link px-3 text-light opacity-75" href="{% url 'news_list' %}">📰 Новости</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-3 text-light opacity-75" href="{% url 'public_reviews' %}">⭐ Отзывы</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link px-3 text-light opacity-75" href="{% url 'create_lead' %}">✉️ Заявка</a>
                     </li>
                 </ul>
 
@@ -292,7 +308,7 @@
     </nav>
 
     <!-- КОНТЕНТ -->
-    <main class="container flex-grow-1 pt-5">
+    <main class="container flex-grow-1 pt-5" data-ajax-region>
         {% if messages %}
         {% for message in messages %}
         <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
@@ -353,7 +369,7 @@
         }
         const csrftoken = getCookie('csrftoken');
 
-        document.addEventListener('DOMContentLoaded', function() {
+        function bindAjaxActions() {
             document.querySelectorAll('.ajax-action').forEach(element => {
                 element.addEventListener('click', function(e) {
                     e.preventDefault();
@@ -397,7 +413,9 @@
                     });
                 });
             });
-        });
+        }
+        document.addEventListener('DOMContentLoaded', bindAjaxActions);
+        document.addEventListener('ajax:page', bindAjaxActions);
 
         function showToast(message, type = 'info') {
             const toastContainer = document.getElementById('toast-container') || createToastContainer();
@@ -423,6 +441,30 @@
             document.body.appendChild(container);
             return container;
         }
+    </script>
+
+    <!-- ПАГИНАЦИЯ БЕЗ ПЕРЕЗАГРУЗКИ -->
+    <script>
+        document.addEventListener('click', function (event) {
+            const link = event.target.closest('.pagination a.page-link');
+            const region = document.querySelector('[data-ajax-region]');
+            if (!link || !region || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            region.classList.add('ajax-loading');
+            fetch(link.href)
+                .then(function (response) { return response.text(); })
+                .then(function (html) {
+                    const fresh = new DOMParser().parseFromString(html, 'text/html')
+                        .querySelector('[data-ajax-region]');
+                    if (!fresh) { window.location.href = link.href; return; }
+                    region.innerHTML = fresh.innerHTML;
+                    region.classList.remove('ajax-loading');
+                    history.pushState({}, '', link.href);
+                    document.dispatchEvent(new CustomEvent('ajax:page'));
+                })
+                .catch(function () { window.location.href = link.href; });
+        });
+        window.addEventListener('popstate', function () { window.location.reload(); });
     </script>
 </body>
 </html>

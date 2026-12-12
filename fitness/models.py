@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -186,7 +188,7 @@ class Booking(models.Model):
         """Можно ли отменить запись: статус активный и до начала > 2 часов."""
         if self.status not in ['PENDING', 'CONFIRMED']:
             return False
-        return (self.training.start_time - timezone.now()) > timezone.timedelta(hours=2)
+        return (self.training.start_time - timezone.now()) > timedelta(hours=2)
 
     @property
     def is_past(self):

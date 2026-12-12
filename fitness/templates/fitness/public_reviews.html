@@ -6,6 +6,11 @@
     <a href="{% url 'home' %}" class="btn btn-outline-dark rounded-pill">← На главную</a>
 </div>
 
+<div class="d-flex gap-2 mb-3">
+    <a href="?sort=date" class="btn btn-sm {% if sort == 'date' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Сначала новые</a>
+    <a href="?sort=rating" class="btn btn-sm {% if sort == 'rating' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">По рейтингу</a>
+</div>
+
 <div class="row">
     <!-- Форма добавления отзыва -->
     <div class="col-md-4 mb-4">
@@ -68,5 +73,7 @@
         </div>
     </div>
 </div>
+
+{% include 'fitness/_pagination.html' with page_obj=reviews %}
 
 {% endblock %}

@@ -1,0 +1,27 @@
+{% comment %}
+Использование: {% include 'fitness/_pagination.html' with page_obj=items %}
+Несколько пагинаторов на одной странице: добавьте page_param='page_subs'.
+{% endcomment %}
+{% if page_obj.has_other_pages %}
+<nav class="mt-4" aria-label="Навигация по страницам">
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?{% if page_param %}{% querystring page=page_obj.previous_page_number table=page_param %}{% else %}{% querystring page=page_obj.previous_page_number %}{% endif %}">&laquo;</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+      {% elif num > page_obj.number|add:'-4' and num < page_obj.number|add:'4' %}
+        <li class="page-item"><a class="page-link" href="?{% if page_param %}{% querystring page=num table=page_param %}{% else %}{% querystring page=num %}{% endif %}">{{ num }}</a></li>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?{% if page_param %}{% querystring page=page_obj.next_page_number table=page_param %}{% else %}{% querystring page=page_obj.next_page_number %}{% endif %}">&raquo;</a></li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}

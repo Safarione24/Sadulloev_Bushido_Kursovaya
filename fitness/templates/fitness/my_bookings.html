@@ -28,10 +28,15 @@
     {% endwith %}
 {% endif %}
 
-<div class="d-flex gap-2 mb-3">
-    <a href="?date_filter=all" class="btn btn-sm {% if date_filter == 'all' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Все</a>
-    <a href="?date_filter=future" class="btn btn-sm {% if date_filter == 'future' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Будущие</a>
-    <a href="?date_filter=past" class="btn btn-sm {% if date_filter == 'past' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Прошедшие</a>
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="?date_filter=all&status={{ status_filter }}" class="btn btn-sm {% if date_filter == 'all' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Все</a>
+    <a href="?date_filter=future&status={{ status_filter }}" class="btn btn-sm {% if date_filter == 'future' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Будущие</a>
+    <a href="?date_filter=past&status={{ status_filter }}" class="btn btn-sm {% if date_filter == 'past' %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Прошедшие</a>
+    <span class="vr mx-1"></span>
+    <a href="?date_filter={{ date_filter }}" class="btn btn-sm {% if not status_filter %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">Любой статус</a>
+    {% for value, label in status_choices %}
+    <a href="?date_filter={{ date_filter }}&status={{ value }}" class="btn btn-sm {% if status_filter == value %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill">{{ label }}</a>
+    {% endfor %}
 </div>
 
 <div class="card card-custom overflow-hidden">
@@ -88,4 +93,6 @@
         </table>
     </div>
 </div>
+
+{% include 'fitness/_pagination.html' with page_obj=bookings %}
 {% endblock %}
